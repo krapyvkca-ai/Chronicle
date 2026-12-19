@@ -251,3 +251,28 @@ class HistoryTests(Sandbox):
         self.assertEqual(len(result["graph"]["nodes"]), 1)
         self.assertEqual(result["graph"]["headIndex"], -1)
         self.assertEqual(self.send("atHead")["graph"]["headIndex"], 1)
+
+
+class SnapshotTests(Sandbox):
+    def test_browse_compare_export(self):
+        import zipfile
+
+        head = self.repo.head()
+        self.file.write_text("working\n")
+        self.repo.git("add", "story")
+        self.file.write_text("newer\n")
+        original = self.repo.staged_state()
+        self.send("tree", head)
+        self.assertEqual(self.send("blob", 0)["blob"]["text"], "original\n")
+        patch = self.send("compareFile")["historicalPatch"]
+        self.assertIn(["+", "", 1, "newer"], patch)
+        self.send("export", dict(folder=str(self.root), archive=False), True)
+        self.send("export", dict(folder=str(self.base), archive=False))
+        self.send("export", dict(folder=str(self.base), archive=False), True)
+        self.assertEqual((self.base / "story").read_text(), "original\n")
+        self.send("export", dict(folder=str(self.base), archive=True))
+        with zipfile.ZipFile(next(self.base.glob("*.zip"))) as z:
+            self.assertEqual(z.read("story"), b"original\n")
+        self.assertEqual(self.repo.head(), head)
+        self.assertEqual(self.repo.staged_state(), original)
+        self.assertEqual(self.file.read_text(), "newer\n")

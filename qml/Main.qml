@@ -65,6 +65,7 @@ ApplicationWindow {
             dismiss.restart()
         }
         function onChoose(init) { folder.createRepo = init; folder.cloning = false; folder.open() }
+        function onExportFolder(archive) { destination.archive = archive; destination.open() }
         function onCloneRepo() { folder.cloning = true; folder.open() }
         function onConfirm(heading, detail, op, value) { modal.present(heading, detail, op, value) }
         function onNewBranch() { modal.present("New branch", "Create a local branch at HEAD. Your current branch will stay active.", "create", "") }
@@ -77,6 +78,12 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+1"; enabled: window.workspace; onActivated: Store.go("Overview") }
     Shortcut { sequence: "Ctrl+2"; enabled: window.workspace; onActivated: Store.go("History") }
     Shortcut { sequence: "Ctrl+3"; enabled: window.workspace; onActivated: Store.go("Changes") }
+    FolderDialog {
+        id: destination
+        property bool archive
+        title: "Export to a folder outside the repository"
+        onAccepted: Store.request("export", {folder:bridge.localPath(selectedFolder),archive:archive})
+    }
     FolderDialog {
         id: folder
         property bool createRepo
@@ -119,6 +126,7 @@ ApplicationWindow {
             History { anchors.fill: parent; visible: ["Overview","History"].includes(Store.page) }
             Changes { anchors.fill: parent; visible: Store.page === "Changes" }
             Branches { anchors.fill: parent; visible: Store.page === "Branches" }
+            TimeMachine { anchors.fill: parent; visible: Store.page === "Time Machine" }
             Contributors { anchors.fill: parent; visible: Store.page === "Contributors" }
             MergeStudio { id: studioView; anchors.fill: parent; visible: Store.page === "Merge Studio" }
             Preferences { anchors.fill: parent; visible: Store.page === "Settings" }

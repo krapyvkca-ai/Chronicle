@@ -136,6 +136,15 @@ void capture(QQuickWindow *window) {
         case 25:
             if (run("Store.people.length").toInt() < 1) qFatal("Missing contributor data");
             save("contributors");
+            run("Store.request('tree',Store.current.oid)");
+            break;
+        case 26:
+            if (!run("Store.tree.entries.length > 0").toBool()) qFatal("Empty snapshot");
+            run("Store.request('blob',0)");
+            break;
+        case 27:
+            if (!run("!!Store.blob.name").toBool()) qFatal("Snapshot preview failed");
+            save("snapshot");
             window->close();
             QCoreApplication::quit();
         }

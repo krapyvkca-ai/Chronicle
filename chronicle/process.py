@@ -20,7 +20,7 @@ def public_error(message):
     return re.sub(r"(?i)(https?://[^\s?]+)\?\S+", r"\1?[redacted]", message)[:2400]
 
 
-def run_git(root, *args, allow=(), data=None, cancel=None):
+def run_git(root, *args, allow=(), data=None, cancel=None, output=None):
     env = os.environ.copy()
     for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
                 "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE", "GIT_PREFIX", "GIT_EXTERNAL_DIFF"):
@@ -35,13 +35,13 @@ def run_git(root, *args, allow=(), data=None, cancel=None):
                 "submodule.recurse=false", "fetch.recurseSubmodules=false",
                 "push.recurseSubmodules=no", "maintenance.auto=false", "gc.auto=0",
                 "merge.autoStash=false", "log.showSignature=false", "push.followTags=false",
-                "merge.verifySignatures=false")
+                )
     command = ["git", "--no-pager"]
     for setting in settings:
         command.extend(["-c", setting])
     command.extend(args)
     try:
-        child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        child = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=output or subprocess.PIPE,
                                  stderr=subprocess.PIPE, cwd=root, env=env, start_new_session=True)
     except FileNotFoundError as error:
         raise GitError("Git or the repository folder is missing. Check Git and PATH.") from error
@@ -69,7 +69,7 @@ def run_git(root, *args, allow=(), data=None, cancel=None):
                 raise GitError(("Cancelled." if stopped else "Git timed out.")
                                + " Refresh to verify repository state.")
     if child.returncode and child.returncode not in allow:
-        raise GitError(public_error(decode(stderr or stdout).strip())
+        raise GitError(public_error(decode(stderr or stdout or b"").strip())
                        or f"Git exited with code {child.returncode}.")
     return subprocess.CompletedProcess(command, child.returncode, stdout, stderr)
 

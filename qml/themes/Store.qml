@@ -25,6 +25,10 @@ QtObject {
     property var recent: []
     property var projects: ({})
     property var drafts: ({})
+    property var tree: ({})
+    property var blob: ({})
+    property var historicalPatch: []
+    signal exportFolder(bool archive)
     property string comparison
     property var people: []
     property var stashes: []
@@ -92,6 +96,10 @@ QtObject {
         busy = false
         if (data.error) { notice(data.error, true); return }
         let op = data.op
+        if (data.tree) { tree = data.tree; blob = {}; historicalPatch = []; go("Time Machine"); return }
+        if (data.blob) { blob = data.blob; historicalPatch = []; return }
+        if (op === "compareFile") { historicalPatch = data.historicalPatch; return }
+        if (op === "export") { notice("Export complete",false); return }
         if (op === "contributors") { people = data.people; return }
         if (op === "conflict") { conflict = data; return }
         if (op === "survey") { projects = data.projects; return }
@@ -108,7 +116,7 @@ QtObject {
         }
         if (data.graph) {
             let opening = ["open", "init", "clone"].includes(op)
-            if (opening) people = []
+            if (opening) { people = []; tree = {}; blob = {}; historicalPatch = [] }
             if (opening && repo.path) drafts[repo.path] = draft
             conflict = {}
             stashes = data.stashes

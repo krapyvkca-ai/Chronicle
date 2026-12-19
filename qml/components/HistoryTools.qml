@@ -63,6 +63,13 @@ RowLayout {
         }
     }
     ActionButton {
+        symbol: "clock"
+        text: controls.width > 855 ? "Time Machine" : ""
+        tip: "Browse the selected snapshot"
+        enabled: Store.selected >= 0
+        onClicked: Store.request("tree",Store.current.oid)
+    }
+    ActionButton {
         text: Store.comparison ? "Base " + Store.comparison.slice(0,7) + " ×" : "Compare"
         tip: Store.comparison ? "Clear comparison" : "Use the selected commit as base, then select another node"
         active: !!Store.comparison

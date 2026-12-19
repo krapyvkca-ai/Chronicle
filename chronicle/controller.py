@@ -10,6 +10,7 @@ from .process import check_config, public_error
 from .diff import rows, editable, selected_patch
 from .git import GitError, Repository
 from .graph import layout
+from .snapshot import Snapshot
 
 
 class Session:
@@ -22,6 +23,7 @@ class Session:
         self.author = ""
         self.comparison = ""
         self.diff_commit = None
+        self.snapshot = None
         self.selected = ""
         self.files = []
         self.changes = []
@@ -51,6 +53,20 @@ class Session:
                 response = dict(view=view, index=value)
             elif op == "refresh":
                 response = self.refresh()
+            elif op == "tree":
+                if value not in self.by_id:
+                    raise GitError("Choose a commit from the current graph.")
+                self.snapshot = Snapshot(self.repo, value)
+                response = dict(tree=self.snapshot.folder())
+            elif op == "folder":
+                response = dict(tree=self.snapshot.folder(value))
+            elif op == "blob":
+                response = dict(blob=self.snapshot.file(value))
+            elif op == "compareFile":
+                response = dict(historicalPatch=self.snapshot.compare())
+            elif op == "export":
+                self.snapshot.export(value["folder"], value["archive"])
+                response = {}
             elif op == "contributors":
                 response = dict(people=authors.aggregate(self.repo, self.cancel))
             elif op == "compare":
