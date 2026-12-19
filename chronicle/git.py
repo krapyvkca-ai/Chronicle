@@ -85,12 +85,14 @@ class Repository:
 
     def changes(self):
         rows = self.git("status", "--porcelain=v1", "-z", "--untracked-files=all",
-                        "--no-renames").split(b"\0")
+                        "--find-renames").split(b"\0")
         result = []
-        for row in rows:
+        records = iter(rows)
+        for row in records:
             if not row:
                 continue
             xy, path = decode(row[:2]), row[3:]
+            source = next(records) if "R" in xy or "C" in xy else b""
             if xy == "??":
                 result.append(File(path, "?", "unstaged"))
             elif xy in {"DD", "AU", "UD", "UA", "DU", "AA", "UU"}:
@@ -98,20 +100,24 @@ class Repository:
             else:
                 for code, area in zip(xy, ("staged", "unstaged")):
                     if code != " ":
-                        result.append(File(path, code, area))
+                        result.append(File(path, code, area, source=source if code in "RC" else b""))
         for area in ("unstaged", "staged"):
-            data = self.git("diff", "--numstat", "-z", "--no-renames", "--no-ext-diff",
+            data = self.git("diff", "--numstat", "-z", "--find-renames", "--no-ext-diff",
                             "--no-textconv", *(["--cached"] if area == "staged" else []), "--")
             self.apply_stats([f for f in result if f.area == area], data)
-        return sorted(result, key=lambda item: item.area, reverse=True)
+        return sorted(result, key=lambda f: (f.area == "staged", f.code == "?"))
 
     @staticmethod
     def apply_stats(files, raw):
         by_path = {entry.path: entry for entry in files}
-        for record in raw.split(b"\0"):
+        records = iter(raw.split(b"\0"))
+        for record in records:
             if not record:
                 continue
             a, d, path = record.split(b"\t", 2)
+            if not path:
+                next(records)
+                path = next(records)
             if path in by_path:
                 entry = by_path[path]
                 entry.binary = a == b"-"
@@ -125,16 +131,22 @@ class Repository:
         return ["--root", commit.oid]
 
     def details(self, commit):
-        args = ["diff-tree", "-r", "--no-commit-id", "--no-renames", "-z",
+        args = ["diff-tree", "-r", "--no-commit-id", "--find-renames", "-z",
                 "--no-ext-diff", "--no-textconv", *self.revisions(commit), "--"]
         raw = self.git(*args[:1], "--name-status", *args[1:]).split(b"\0")
-        files = [File(path, decode(code), "history") for code, path in zip(*[iter(raw)] * 2)]
+        files = []
+        records = iter(raw)
+        for code in records:
+            if code:
+                source = next(records) if code[:1] in (b"R", b"C") else b""
+                files.append(File(next(records), decode(code[:1]), "history", source=source))
         self.apply_stats(files, self.git(*args[:1], "--numstat", *args[1:]))
         body = self.git("show", "--no-show-signature", "-s", "--format=%b", commit.oid, "--")
         return files, decode(body).strip()
 
     def patch(self, entry, commit=None):
-        common = ["--no-color", "--no-ext-diff", "--no-textconv", "--no-renames",
+        common = ["--no-color", "--no-ext-diff", "--no-textconv", "--find-renames",
+                  "--src-prefix=a/", "--dst-prefix=b/",
                   "--diff-algorithm=histogram", "--unified=4"]
         if entry.area == "history":
             args = ["diff-tree", "-p", "--no-commit-id", *common, *self.revisions(commit)]
@@ -150,14 +162,14 @@ class Repository:
             args = ["diff", *common]
             if entry.area == "staged":
                 args.append("--cached")
-        return self.git(*args, "--", entry.path)
+        return self.git(*args, "--", *([entry.source] if entry.source else []), entry.path)
 
     def stage(self, entry):
         if entry.area == "unstaged":
             self.git("add", "--", entry.path)
         elif entry.area == "staged":
             if self.head():
-                self.git("restore", "--staged", "--", entry.path)
+                self.git("restore", "--staged", "--", *([entry.source] if entry.source and entry.code == "R" else []), entry.path)
             else:
                 self.git("rm", "--cached", "--", entry.path)
         else:

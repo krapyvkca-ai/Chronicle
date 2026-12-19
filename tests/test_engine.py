@@ -137,3 +137,45 @@ class Engine(Sandbox):
             self.assertLess(monotonic() - start, 4)
             timer.join()
             self.assertEqual(self.file.read_text(), "original\n")
+
+
+class IndexTests(Sandbox):
+    def test_select_lines_and_hunks(self):
+        self.save("".join(f"{i}\n" for i in range(30)))
+        content = self.file.read_text().replace("0\n1\n", "zero\n1\n").replace("29\n", "last\n")
+        self.file.write_text(content)
+        self.send("refresh")
+        view = self.send("working", 0)
+        self.assertTrue(view["partial"])
+        row = next(i for i, line in enumerate(view["patch"]) if line[3] == "zero")
+        self.send("partial", dict(index=0, row=row))
+        self.assertTrue(self.repo.git("show", ":story").startswith(b"0\nzero\n"))
+        self.send("working", 1)
+        self.send("partial", dict(index=1, row=0))
+        self.assertTrue(self.repo.git("show", ":story").startswith(b"0\n1\n"))
+        view = self.send("working", 0)
+        last = max(i for i, line in enumerate(view["patch"]) if line[0] == "@")
+        self.send("partial", dict(index=0, row=last))
+        self.assertTrue(self.repo.git("show", ":story").endswith(b"last\n"))
+        self.assertEqual(self.file.read_text(), content)
+
+    def test_rename(self):
+        name = "текст с пробелами"
+        self.repo.git("mv", "story", name)
+        files = self.send("refresh")["changes"]
+        self.assertEqual(files[0]["label"], "story → " + name)
+        self.send("stage", 0)
+        self.assertTrue((self.root / name).exists())
+        self.assertFalse(self.repo.staged_state())
+        self.repo.git("add", "-A")
+        result = self.send("refresh")
+        self.assertEqual(result["changes"][0]["code"], "R")
+        self.assertEqual(self.send("commit", "Rename")["files"][0]["code"], "R")
+
+    def test_reject_stale_partial(self):
+        self.file.write_text("next\n")
+        self.send("refresh")
+        self.send("working", 0)
+        self.file.write_text("later\n")
+        self.send("partial", dict(index=0, row=0), True)
+        self.assertEqual(self.repo.git("show", ":story"), b"original\n")

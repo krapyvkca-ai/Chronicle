@@ -6,7 +6,7 @@ from threading import Event
 from . import operations
 from .process import check_config, public_error
 
-from .diff import rows
+from .diff import rows, editable, selected_patch
 from .git import GitError, Repository
 from .graph import layout
 
@@ -20,6 +20,7 @@ class Session:
         self.files = []
         self.changes = []
         self.head = ""
+        self.previewed = None
 
     def handle(self, request):
         op = request["op"]
@@ -45,7 +46,7 @@ class Session:
                 response = self.details(value)
             elif op in ("diff", "working"):
                 response = self.preview(value, op == "working")
-            elif op in operations.ACTIONS or op in ("stage", "commit", "create", "switch"):
+            elif op in operations.ACTIONS or op in ("partial", "stage", "commit", "create", "switch"):
                 state = operations.operation(self.repo)
                 if state and op not in ("stage", "finish", "abort", "fetch"):
                     raise GitError(f"{state} in progress. Finish it before running this action.")
@@ -55,6 +56,8 @@ class Session:
                     raise GitError("The index changed outside Chronicle. Refresh and review staged files.")
                 if op in operations.ACTIONS:
                     operations.perform(self, op, value)
+                elif op == "partial":
+                    self.partial(value)
                 elif op == "stage":
                     self.repo.stage(self.changes[value])
                 elif op == "switch":
@@ -83,6 +86,7 @@ class Session:
         self.head, self.branch, self.refs = repo.head(), repo.branch(), repo.refs()
         commits, more = repo.history(self.head, self.refs, self.limit)
         self.by_id = {c.oid: c for c in commits}
+        self.previewed = None
         self.index_state = repo.staged_state()
         self.changes = repo.changes()
         if follow or self.selected not in self.by_id:
@@ -115,4 +119,21 @@ class Session:
         files = self.changes if working else self.files
         entry = files[index]
         patch = self.repo.patch(entry, self.by_id.get(self.selected))
-        return dict(fileIndex=index, patch=rows(patch))
+        can_edit = working and editable(entry, patch)
+        if working:
+            self.previewed = (entry, patch) if can_edit else None
+        return dict(fileIndex=index, patch=rows(patch), partial=can_edit)
+
+    def partial(self, value):
+        if not self.previewed:
+            raise GitError("Select a supported text modification first.")
+        entry, original = self.previewed
+        if entry is not self.changes[value["index"]] or original != self.repo.patch(entry):
+            raise GitError("Patch changed. Refresh and review this file.")
+        reverse = entry.area == "staged"
+        patch = selected_patch(original, value["row"], reverse)
+        args = ["apply", "--cached", "--whitespace=nowarn"]
+        if reverse:
+            args.append("--reverse")
+        self.repo.git(*args, "--check", "-", data=patch)
+        self.repo.git(*args, "-", data=patch)

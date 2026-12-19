@@ -19,11 +19,11 @@ ListView {
         property bool chosen: list.chosen === index
         width: ListView.view.width
         LabelText {
-            visible: list.working && (entry.index === 0 || Store.changes[entry.index-1]?.area !== entry.modelData.area)
+            visible: list.working && (entry.index === 0 || Store.changes[entry.index-1]?.group !== entry.modelData.group)
             leftPadding: 10
             height: 38
-            text: (entry.staged ? "Staged" : "Unstaged") + "   " +
-                  (entry.staged ? Store.staged : Store.changes.length - Store.staged)
+            text: entry.modelData.group.charAt(0).toUpperCase() + entry.modelData.group.slice(1)
+                  + "   " + Store.changes.filter(f => f.group === entry.modelData.group).length
             font { weight: Font.DemiBold; pixelSize: 13 }
             color: T.sub
         }
@@ -40,7 +40,7 @@ ListView {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Store.request(list.working ? "working" : "diff", entry.index)
                 ToolTip.visible: containsMouse && path.truncated
-                ToolTip.text: entry.modelData.path
+                ToolTip.text: entry.modelData.label
                 ToolTip.delay: 500
             }
             RowLayout {
@@ -53,7 +53,7 @@ ListView {
                 }
                 LabelText {
                     id: path
-                    text: entry.modelData.path
+                    text: entry.modelData.label
                     Layout.fillWidth: true
                     font.pixelSize: 13
                     elide: Text.ElideMiddle

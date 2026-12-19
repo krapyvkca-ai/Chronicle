@@ -29,7 +29,10 @@ class File:
     added: int = 0
     removed: int = 0
     binary: bool = False
+    source: bytes = b""
 
     def view(self) -> dict:
-        return dict(path=display(self.path), code=self.code, area=self.area,
+        label = (display(self.source) + " → " if self.source else "") + display(self.path)
+        return dict(path=display(self.path), label=label, code=self.code, area=self.area,
+                    group="untracked" if self.code == "?" else self.area,
                     added=self.added, removed=self.removed, binary=self.binary)

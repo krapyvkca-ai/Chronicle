@@ -5,6 +5,8 @@ QtObject {
     id: st
     property string page: "Welcome"
     property string previous: "Welcome"
+    property bool partial: false
+    property string task
     property bool busy: false
     property var repo: ({})
     property var graph: ({nodes: [], lanes: 0, headIndex: -1})
@@ -41,6 +43,7 @@ QtObject {
     }
     function request(op, value) {
         if (busy) return
+        task = op
         busy = true
         dispatch(JSON.stringify({op, value}))
     }
@@ -72,6 +75,7 @@ QtObject {
         if (data.error) { notice(data.error, true); return }
         let op = data.op
         if (op === "working") {
+            partial = data.partial
             workingPatch = data.patch
             workIndex = data.fileIndex
             return
@@ -88,6 +92,7 @@ QtObject {
             graph = data.graph
             refs = data.refs
             changes = data.changes
+            partial = false
             workIndex = -1
             workingPatch = []
             if (opening) {
