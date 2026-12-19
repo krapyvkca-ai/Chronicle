@@ -72,13 +72,21 @@ Panel {
         RowLayout {
             property string remote: parent.entry
             Glyph { name: "folder" }
-            LabelText { Layout.fillWidth: true; text: parent.remote; font.weight: Font.DemiBold }
+            ColumnLayout {
+                Layout.fillWidth: true
+                LabelText { Layout.fillWidth: true; text: parent.parent.remote; font.weight: Font.DemiBold }
+                LabelText {
+                    Layout.fillWidth: true; elide: Text.ElideMiddle
+                    text: Store.endpoints[parent.parent.remote]?.fetch || ""
+                    color: T.sub; font.pixelSize: 12
+                }
+            }
             ActionButton { text: "Fetch"; onClicked: Store.request("fetch", parent.remote) }
             ActionButton { text: "Pull"; onClicked: Store.confirm("Pull from " + parent.remote + "?", "Fetch the upstream and fast-forward the current branch. A clean worktree is required.", "pull", parent.remote) }
             ActionButton {
                 text: "Push"
                 enabled: !!Store.repo.branch && !!Store.repo.head
-                onClicked: Store.confirm("Push branch?", "Publish " + Store.repo.branch + " to " + parent.remote + "/" + Store.repo.branch + " and set it as upstream?", "push", parent.remote)
+                onClicked: Store.confirm("Push branch?", "Publish " + Store.repo.branch + " to " + parent.remote + "/" + Store.repo.branch + " and set it as upstream?\n\n" + Store.endpoints[parent.remote].push, "push", parent.remote)
             }
         }
     }

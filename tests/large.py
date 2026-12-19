@@ -9,7 +9,8 @@ from pathlib import Path
 def long_history(count=4100):
     base = Path(__file__).resolve().parent / "work"
     base.mkdir(exist_ok=True)
-    root = Path(tempfile.mkdtemp(dir=base))
+    root = Path(tempfile.mkdtemp(dir=base)) / "orbit"
+    root.mkdir()
     env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
                GIT_CEILING_DIRECTORIES=str(base))
     subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, env=env, check=True)

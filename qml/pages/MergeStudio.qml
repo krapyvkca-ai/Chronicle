@@ -10,6 +10,7 @@ ColumnLayout {
     property int position: 0
     property var blocks: parse(result.text)
     spacing: 10
+    Binding { target: Store; property: "editingMerge"; value: result.text !== (studio.view.result || "") }
     function parse(text) {
         let re = /^<<<<<<< [^\n]*\n([\s\S]*?)^=======\n([\s\S]*?)^>>>>>>> [^\n]*(?:\n|$)/gm
         let found = [], m
@@ -109,6 +110,11 @@ ColumnLayout {
                 let b = studio.blocks[studio.position]
                 result.showRange(b.start,b.end)
             }
+        }
+        ActionButton {
+            text: "Discard"
+            visible: Store.editingMerge
+            onClicked: Store.confirm("Discard editor draft?", "Reload the working file and discard the unsaved result?", "conflict", Store.conflict.index)
         }
         ActionButton { text: "Use local"; enabled: !!studio.blocks[studio.position]; onClicked: studio.use("local") }
         ActionButton { text: "Use incoming"; enabled: !!studio.blocks[studio.position]; onClicked: studio.use("incoming") }

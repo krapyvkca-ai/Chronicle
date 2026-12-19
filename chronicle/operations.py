@@ -82,6 +82,20 @@ def valid_ref(repo, name, kind="heads"):
     repo.git("check-ref-format", "refs/" + kind + "/" + name)
 
 
+def endpoints(urls):
+    """Display transport destinations only after rejecting embedded credentials."""
+    def describe(values):
+        if len(values) != 1:
+            return "Multiple destinations (unsupported)"
+        try:
+            validate_url(values[0])
+        except (GitError, ValueError):
+            return "Unsupported address"
+        return values[0]
+    return {name: dict(fetch=describe(pair[0]), push=describe(pair[1]))
+            for name, pair in urls.items()}
+
+
 def sync(session, action, remote):
     repo = session.repo
     current = remotes(repo)
@@ -91,6 +105,15 @@ def sync(session, action, remote):
     if len(urls) != 1:
         raise GitError("Choose a remote with a single destination.")
     validate_url(urls[0])
+    if action != "push":
+        # Do not let a custom fetch refspec rewrite arbitrary local references.
+        mappings = decode(repo.git("config", "--get-all", f"remote.{remote}.fetch",
+                                  allow=(1,))).splitlines()
+        prefix = f"refs/remotes/{remote}/"
+        for rule in mappings:
+            src, _, dst = rule.lstrip("+").partition(":")
+            if not src.startswith("refs/heads/") or not dst.startswith(prefix):
+                raise GitError("Unsupported custom fetch mapping. Review this remote in Git.")
     if action == "fetch":
         repo.git("fetch", "--no-prune", "--no-recurse-submodules", "--", remote,
                  cancel=session.cancel)
@@ -176,11 +199,18 @@ def survey(paths, cancel):
             if str(repo.root) != path:
                 raise GitError("The saved worktree no longer exists.")
             branch = repo.branch()
-            status = repo.git("status", "--porcelain=v1", "-z", "--no-renames",
+            status = repo.git("status", "--porcelain=v1", "-z", "--find-renames",
                               "--untracked-files=all", cancel=cancel)
+            paths = iter(status.split(b"\0"))
+            dirty = 0
+            for record in paths:
+                if record:
+                    dirty += 1
+                    if b"R" in record[:2] or b"C" in record[:2]:
+                        next(paths)
             date = decode(repo.git("log", "-1", "--format=%aI", "HEAD", "--",
                                    allow=(128,))).strip()
-            projects[path] = dict(branch=branch, dirty=status.count(b"\0"), date=date,
+            projects[path] = dict(branch=branch, dirty=dirty, date=date,
                                   operation=operation(repo), **tracking(repo, branch, repo.refs()))
         except (GitError, OSError, ValueError):
             if cancel.is_set():

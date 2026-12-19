@@ -112,7 +112,7 @@ void capture(QQuickWindow *window) {
         case 19:
             if (!run("!Store.repo.more && Store.graph.nodes.length===4100").toBool())
                 qFatal("History paging failed");
-            run("Store.updateProject(Store.repo.path, {pinned:true, group:'Test'}); Store.go('Workspace')");
+            run("workspaceView.hidePaths=true; Store.updateProject(Store.repo.path, {pinned:true, group:'Experiments'}); Store.go('Workspace')");
             break;
         case 20:
             if (!run("Store.projects[Store.repo.path].dirty === 0 && Store.recent[0].pinned").toBool())
@@ -147,6 +147,39 @@ void capture(QQuickWindow *window) {
         case 27:
             if (!run("!!Store.blob.name").toBool()) qFatal("Snapshot preview failed");
             save("snapshot");
+            run("Store.request('resolve',{index:0,text:'size = 10\\n'})");
+            break;
+        case 28:
+            if (!run("!Store.editingMerge && Store.conflicts.length===0").toBool()) qFatal("Could not save resolution");
+            run("Store.request('finish')");
+            break;
+        case 29:
+            if (!run("!Store.operation").toBool()) qFatal("Could not finish merge");
+            run("Store.request('open',Qt.application.arguments[2])");
+            break;
+        case 30:
+            run("Store.go('Changes')");
+            break;
+        case 31:
+            QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(1190,135));
+            break;
+        case 32:
+            save("split");
+            run("Store.go('Branches'); branchView.section='Stashes'; Store.request('stash','Work in progress')");
+            break;
+        case 33:
+            if (!run("Store.stashes.length === 1").toBool()) qFatal("Could not stash");
+            save("stashes");
+            run("branchView.section='Remotes'; Store.request('addRemote',{name:'local',url:Qt.application.arguments[3]})");
+            break;
+        case 34:
+            if (!run("Store.remotes.length === 1").toBool()) qFatal("Missing remote");
+            save("remotes");
+            window->resize(1920,1080);
+            run("Store.go('History')");
+            break;
+        case 35:
+            save("fullhd");
             window->close();
             QCoreApplication::quit();
         }

@@ -1,5 +1,6 @@
 """Single-owner session, shared by both Qt hosts."""
 
+from copy import copy
 from dataclasses import replace
 from pathlib import Path
 from threading import Event
@@ -33,6 +34,18 @@ class Session:
         self.conflict = None
 
     def handle(self, request):
+        # Never publish a half-refreshed file list after an error. Git itself may
+        # have advanced, so the next write still checks HEAD and the index.
+        pending = copy(self)
+        if self.snapshot:
+            pending.snapshot = copy(self.snapshot)
+            pending.snapshot.stack = self.snapshot.stack.copy()
+        response = pending._dispatch(request)
+        if "error" not in response:
+            self.__dict__.update(pending.__dict__)
+        return response
+
+    def _dispatch(self, request):
         op = request["op"]
         value = request.get("value")
         try:
@@ -175,7 +188,8 @@ class Session:
         self.urls = operations.remotes(repo)
         self.stash_list = operations.stashes(repo)
         result = dict(filterRef=self.filter_ref, author=self.author, offset=self.offset,
-                      remotes=list(self.urls), stashes=self.stash_list,
+                      remotes=list(self.urls), endpoints=operations.endpoints(self.urls),
+                      stashes=self.stash_list,
                       operation=operations.operation(repo),
                       **operations.tracking(repo, self.branch, self.refs),
                       path=str(repo.root), name=repo.root.name or "/", head=self.head,

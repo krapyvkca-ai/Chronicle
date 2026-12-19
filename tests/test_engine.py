@@ -292,3 +292,47 @@ class HistoryCacheTests(Sandbox):
         original = self.session.cached[2]
         self.send("refresh")
         self.assertIsNot(self.session.cached[2], original)
+
+
+class GuardTests(Sandbox):
+    def test_large_and_binary_backoff(self):
+        self.file.write_bytes(b"x" * 2_100_000 + b"\n")
+        self.send("refresh")
+        view = self.send("working", 0)
+        self.assertFalse(view["partial"])
+        self.assertIn("truncated", view["patch"][-1][3])
+        self.file.write_bytes(b"\0data")
+        self.assertTrue(self.send("refresh")["changes"][0]["binary"])
+        self.assertFalse(self.send("working", 0)["partial"])
+
+    def test_unicode_partial_reverse(self):
+        name = "часть \t*.txt"
+        path = self.root / name
+        path.write_text("base\n")
+        self.repo.git("add", "--", name)
+        self.repo.commit("Add special name")
+        path.write_text("base\nпервая\nвторая\n")
+        self.send("refresh")
+        self.send("stage", 0)
+        view = self.send("working", 0)
+        i = next(i for i, row in enumerate(view["patch"]) if row[3] == "вторая")
+        self.send("partial", dict(index=0, row=i))
+        self.assertEqual(self.repo.git("show", ":" + name).decode(), "base\nпервая\n")
+        self.assertEqual(path.read_text(), "base\nпервая\nвторая\n")
+
+    def test_unsafe_fetch_mapping(self):
+        self.send("addRemote", {"name":"custom", "url":str(self.root)})
+        self.repo.git("config", "remote.custom.fetch", "+refs/heads/*:refs/heads/*")
+        self.assertIn("mapping", self.send("fetch", "custom", True)["error"])
+
+    def test_no_accidental_overwrite_in_clone(self):
+        self.send("clone", {"path":str(self.root), "url":str(self.root)}, True)
+        self.assertEqual(self.file.read_text(), "original\n")
+
+    def test_failed_refresh_preserves_session(self):
+        before = self.session.changes
+        self.file.write_text("outside")
+        with patch("chronicle.operations.remotes", side_effect=GitError("unavailable")):
+            self.send("refresh", fail=True)
+        self.assertIs(before, self.session.changes)
+        self.assertEqual(len(self.send("refresh")["changes"]), 1)

@@ -6,6 +6,7 @@ import "../themes"
 
 Item {
     id: space
+    property bool hidePaths: false
     property string query: search.text.toLowerCase()
     property var filtered: Store.recent.filter(r => (r.name + " " + r.path + " " + (r.group || "")).toLowerCase().includes(query))
             .map(r => Object.assign({},r,{section: r.pinned ? "Pinned" : r.group || "Recent"}))
@@ -18,6 +19,7 @@ Item {
             spacing: 9
             ActionButton { visible: !Store.repo.name; symbol: "back"; onClicked: Store.go("Welcome") }
             LabelText { text: "Workspace"; font { pixelSize: 23; weight: Font.Bold } Layout.fillWidth: true }
+            ActionButton { text: space.hidePaths ? "Show paths" : "Hide paths"; quiet: true; onClicked: space.hidePaths = !space.hidePaths }
             ActionButton { symbol: "refresh"; tip: "Refresh saved worktrees"; onClicked: Store.survey() }
             ActionButton { text: "Initialize"; symbol: "add"; onClicked: Store.choose(true) }
             ActionButton { text: "Clone"; onClicked: Store.cloneRepo() }
@@ -77,7 +79,7 @@ Item {
                                 Layout.fillWidth: true
                                 font { weight: Font.DemiBold; pixelSize: 16 }
                             }
-                            LabelText { text: entry.modelData.path; Layout.fillWidth: true; elide: Text.ElideMiddle; font.pixelSize: 12; color: T.sub }
+                            LabelText { text: space.hidePaths ? entry.modelData.group || "Local repository" : entry.modelData.path; Layout.fillWidth: true; elide: Text.ElideMiddle; font.pixelSize: 12; color: T.sub }
                             LabelText {
                                 Layout.fillWidth: true
                                 color: T.accent

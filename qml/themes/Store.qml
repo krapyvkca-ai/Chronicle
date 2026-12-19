@@ -33,6 +33,8 @@ QtObject {
     property var people: []
     property var stashes: []
     property var remotes: []
+    property var endpoints: ({})
+    property bool editingMerge: false
     property string operation: repo.operation || ""
     property var conflict: ({})
     property var conflicts: changes.filter(f => f.code === "U")
@@ -65,6 +67,10 @@ QtObject {
     }
     function request(op, value) {
         if (busy) return
+        if (editingMerge && !["conflict","resolve","select","diff","working","compare","tree","folder","blob","compareFile","export","survey","contributors"].includes(op)) {
+            Qt.callLater(() => notice("Save or discard the draft in Merge Studio before continuing.", true))
+            return
+        }
         task = op
         busy = true
         dispatch(JSON.stringify({op, value}))
@@ -120,6 +126,7 @@ QtObject {
             if (opening && repo.path) drafts[repo.path] = draft
             conflict = {}
             stashes = data.stashes
+            endpoints = data.endpoints
             remotes = data.remotes
             let prev = changes[workIndex]
             repo = {name:data.name, path:data.path, branch:data.branch, head:data.head, more:data.more,

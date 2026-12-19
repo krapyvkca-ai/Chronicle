@@ -1,6 +1,7 @@
 """Local Git plumbing. Never run on the GUI thread."""
 
 import os
+import tempfile
 from .process import GitError, decode, run_git, check_config
 from pathlib import Path
 
@@ -149,6 +150,14 @@ class Repository:
         body = self.git("show", "--no-show-signature", "-s", "--format=%b", commit.oid, "--")
         return files, decode(body).strip()
 
+    def preview_output(self, *args, allow=()):
+        # Git can emit a patch much larger than the preview. Keep the surplus
+        # out of the Python heap and return one extra byte to signal truncation.
+        with tempfile.TemporaryFile() as output:
+            self.run(*args, allow=allow, output=output)
+            output.seek(0)
+            return output.read(2_000_001)
+
     def patch(self, entry, commit=None):
         common = ["--no-color", "--no-ext-diff", "--no-textconv", "--find-renames",
                   "--src-prefix=a/", "--dst-prefix=b/",
@@ -161,13 +170,13 @@ class Repository:
                 raise GitError("Only regular files and symbolic links can be previewed.")
             if path.lstat().st_size > 8_000_000:
                 raise GitError("This untracked file is too large to preview.")
-            args = ["diff", "--no-index", *common, "--", "/dev/null", entry.path]
-            return self.git(*args, allow=(1,))
+            args = ["diff", "--no-index", *common, "--", "/dev/null", b"./" + entry.path]
+            return self.preview_output(*args, allow=(1,))
         else:
             args = ["diff", *common]
             if entry.area == "staged":
                 args.append("--cached")
-        return self.git(*args, "--", *([entry.source] if entry.source else []), entry.path)
+        return self.preview_output(*args, "--", *([entry.source] if entry.source else []), entry.path)
 
     def stage(self, entry):
         if entry.area == "unstaged":

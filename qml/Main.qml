@@ -37,7 +37,18 @@ ApplicationWindow {
         try { Store.recent = JSON.parse(prefs.paths) } catch (e) { Store.recent = [] }
         if (initialPath) Store.request("open", initialPath)
     }
-    onClosing: {
+    property bool closeApproved: false
+    onClosing: event => {
+        if (Store.busy) {
+            event.accepted = false
+            Store.notice("Wait for the active operation or cancel it first.", false)
+            return
+        }
+        if (Store.editingMerge && !closeApproved) {
+            event.accepted = false
+            Store.confirm("Close Chronicle?", "Discard the unsaved merge draft?", "quit", "")
+            return
+        }
         if (visibility === Window.Windowed) {
             prefs.savedWidth = width
             prefs.savedHeight = height
@@ -56,6 +67,7 @@ ApplicationWindow {
     }
     Connections {
         target: Store
+        function onRepoChanged() { toast.showing = false }
         function onRecentChanged() { prefs.paths = JSON.stringify(Store.recent) }
         function onDispatch(message) { bridge.send(message) }
         function onNotice(message, error) {
@@ -121,11 +133,11 @@ ApplicationWindow {
             y: topbar.height
             width: parent.width - x - (window.workspace ? 20 : 0)
             height: parent.height - y - (window.workspace ? 18 : 0)
-            Workspace { anchors.fill: parent; visible: Store.page === "Workspace" }
+            Workspace { id: workspaceView; anchors.fill: parent; visible: Store.page === "Workspace" }
             Welcome { anchors.fill: parent; visible: Store.page === "Welcome" }
             History { anchors.fill: parent; visible: ["Overview","History"].includes(Store.page) }
             Changes { anchors.fill: parent; visible: Store.page === "Changes" }
-            Branches { anchors.fill: parent; visible: Store.page === "Branches" }
+            Branches { id: branchView; anchors.fill: parent; visible: Store.page === "Branches" }
             TimeMachine { anchors.fill: parent; visible: Store.page === "Time Machine" }
             Contributors { anchors.fill: parent; visible: Store.page === "Contributors" }
             MergeStudio { id: studioView; anchors.fill: parent; visible: Store.page === "Merge Studio" }
@@ -186,7 +198,8 @@ ApplicationWindow {
             if (branchName.visible) branchName.forceActiveFocus()
         }
         function submit() {
-            if (op === "clear") Store.recent = []
+            if (op === "quit") { window.closeApproved = true; window.close() }
+            else if (op === "clear") Store.recent = []
             else if (op === "group") Store.updateProject(value.path, {group:branchName.text.trim()})
             else if (op === "forget") Store.recent = Store.recent.filter(r => r.path !== value)
             else if (op === "clone") Store.request(op, {path:value, url:branchName.text.trim()})

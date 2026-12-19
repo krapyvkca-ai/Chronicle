@@ -34,8 +34,7 @@ def run_git(root, *args, allow=(), data=None, cancel=None, output=None):
     settings = ("color.ui=false", "core.fsmonitor=false", "core.hooksPath=/dev/null",
                 "submodule.recurse=false", "fetch.recurseSubmodules=false",
                 "push.recurseSubmodules=no", "maintenance.auto=false", "gc.auto=0",
-                "merge.autoStash=false", "log.showSignature=false", "push.followTags=false",
-                )
+                "merge.autoStash=false", "log.showSignature=false", "push.followTags=false")
     command = ["git", "--no-pager"]
     for setting in settings:
         command.extend(["-c", setting])

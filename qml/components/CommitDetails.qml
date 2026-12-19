@@ -83,6 +83,7 @@ Panel {
                 Layout.fillWidth: true
                 TextArea {
                     readOnly: true
+                    textFormat: TextEdit.PlainText
                     selectByMouse: true
                     color: T.text
                     wrapMode: TextEdit.Wrap
