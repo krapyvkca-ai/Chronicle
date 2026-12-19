@@ -241,6 +241,15 @@ class HistoryTests(Sandbox):
         self.assertEqual(len(graph["nodes"]), 1)
         self.assertEqual(graph["nodes"][0]["coauthors"], ["Contributor"])
 
+    def test_body_search(self):
+        self.file.write_text("body")
+        self.repo.git("add", "story")
+        self.repo.commit("Title\n\nUnique [literal] line")
+        self.send("refresh")
+        found = self.send("find", dict(term="[literal]", direction=-1))
+        self.assertEqual(found["selected"], self.repo.head())
+        self.assertTrue(self.send("find", dict(term="missing", direction=1))["miss"])
+
     def test_shared_tips_and_filter(self):
         self.send("create", "topic")
         view = self.send("create", "other")

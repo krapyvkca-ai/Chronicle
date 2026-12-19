@@ -7,18 +7,7 @@ RowLayout {
     id: controls
     spacing: 7
     function find(direction) {
-        let term = search.text.trim().toLowerCase()
-        let nodes = Store.graph.nodes
-        for (let step = 1; step <= nodes.length; step++) {
-            let i = (Store.selected + direction * step + nodes.length) % nodes.length
-            let n = nodes[i]
-            if ([n.oid, n.title, n.author, n.date, ...n.coauthors, ...n.refs].join(" ").toLowerCase().includes(term)) {
-                Store.pick(i)
-                Store.locate(i)
-                return
-            }
-        }
-        Store.notice("No match in the loaded history", false)
+        if (search.text.trim()) Store.request("find",{term:search.text, direction:direction})
     }
     Shortcut { sequence: "Ctrl+L"; enabled: controls.visible; onActivated: { search.forceActiveFocus(); search.selectAll() } }
     Field {

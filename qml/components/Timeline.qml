@@ -159,7 +159,8 @@ Panel {
         anchors { left: parent.left; right: parent.right; top: toolbar.bottom; bottom: parent.bottom
                   margins: 2; topMargin: 12; bottomMargin: mini.visible ? 39 : 10 }
         onWidthChanged: {
-            if (timeline.xAt(Store.selected) > width - 84) {
+            if (timeline.fitting && timeline.count > 0) Qt.callLater(timeline.fit)
+            else if (timeline.xAt(Store.selected) > width - 84) {
                 center.index = Store.selected
                 center.restart()
             }

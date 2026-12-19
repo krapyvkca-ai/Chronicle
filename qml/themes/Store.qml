@@ -102,6 +102,7 @@ QtObject {
         busy = false
         if (data.error) { notice(data.error, true); return }
         let op = data.op
+        if (data.miss) { notice("No match in the loaded history",false); return }
         if (data.tree) { tree = data.tree; blob = {}; historicalPatch = []; go("Time Machine"); return }
         if (data.blob) { blob = data.blob; historicalPatch = []; return }
         if (op === "compareFile") { historicalPatch = data.historicalPatch; return }
@@ -168,7 +169,7 @@ QtObject {
         patch = data.patch
         fileIndex = data.fileIndex
         showDetails++
-        if (["open", "clone", "init", "switch", "commit", "more", "newer", "atHead", "filter", "pull", "merge", "finish"].includes(op))
+        if (["open", "clone", "init", "switch", "commit", "more", "newer", "find", "atHead", "filter", "pull", "merge", "finish"].includes(op))
             locate(selected)
     }
     function date(text) {

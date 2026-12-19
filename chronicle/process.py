@@ -79,7 +79,7 @@ def check_config(repo):
     fields = repo.git("config", "--show-scope", "--includes", "--name-only",
                       "--list", "-z").split(b"\0")
     blocked = re.compile(rb"^(?:filter\.|merge\..*\.driver$|diff\..*\.(?:command|textconv)$|"
-                         rb"credential\.|core\.(?:sshcommand|askpass|gitproxy|alternateRefsCommand)$|"
+                         rb"tar\..*\.command$|credential\.|core\.(?:sshcommand|askpass|gitproxy|alternateRefsCommand)$|"
                          rb"remote\..*\.(?:uploadpack|receivepack|vcs|mirror|proxy)$|gpg\.|"
                          rb"url\.|branch\..*\.mergeoptions$|http\..*extraheader$)", re.I)
     for scope, key in zip(*[iter(fields)] * 2):

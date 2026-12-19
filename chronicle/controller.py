@@ -105,6 +105,8 @@ class Session:
                     self.author = value["author"] if op == "filter" else ""
                 self.comparison = ""
                 response = self.refresh(follow=op == "atHead")
+            elif op == "find":
+                response = self.find(value)
             elif op == "select":
                 response = self.details(value)
             elif op in ("diff", "working"):
@@ -146,6 +148,25 @@ class Session:
                 except (GitError, OSError, ValueError):
                     pass
             return dict(op=op, error=public_error(str(error)))
+
+    def find(self, value):
+        query = value["term"].strip()
+        if not self.by_id or not query:
+            return dict(miss=True)
+        # Use Git's fixed-string matcher for full bodies. Keep only hashes
+        # in memory and limit traversal to the current window.
+        ids = list(self.by_id)
+        matches = set(self.repo.git(
+            "log", "--no-walk=unsorted", "--stdin", "--fixed-strings",
+            "--regexp-ignore-case", "--grep=" + query, "--format=%H",
+            data=("\n".join(ids)+"\n").encode()).decode().split())
+        cursor = ids.index(self.selected)
+        for step in range(1, len(ids) + 1):
+            item = self.by_id[ids[(cursor + value["direction"] * step) % len(ids)]]
+            metadata = (item.oid, item.title, item.author, item.date, *item.refs, *item.coauthors)
+            if item.oid in matches or any(query.casefold() in part.casefold() for part in metadata):
+                return self.details(item.oid)
+        return dict(miss=True)
 
     def history_key(self):
         repo = self.repo
