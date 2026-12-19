@@ -23,6 +23,18 @@ QtObject {
     property string body: ""
     property string draft: ""
     property var recent: []
+    property var projects: ({})
+    property var drafts: ({})
+    property var stashes: []
+    property var remotes: []
+    property string operation: repo.operation || ""
+    property var conflicts: changes.filter(f => f.code === "U")
+    function updateProject(path, props) {
+        recent = recent.map(r => r.path === path ? Object.assign({}, r, props) : r)
+    }
+    function survey() {
+        if (recent.length) request("survey", recent.map(r => r.path))
+    }
     property int staged: changes.filter(f => f.area === "staged").length
     property int dirty: new Set(changes.map(f => f.path)).size
     property int showDetails: 0
@@ -31,11 +43,13 @@ QtObject {
     signal notice(string message, bool error)
     signal confirm(string heading, string detail, string op, var value)
     signal choose(bool init)
+    signal cloneRepo()
     signal locate(int index)
     signal newBranch()
 
     function go(name) {
         if (name === page) return
+        if (name === "Workspace") survey()
         previous = page
         page = name
         if (name === "Changes" && workIndex < 0 && changes.length && !busy)
@@ -74,6 +88,7 @@ QtObject {
         busy = false
         if (data.error) { notice(data.error, true); return }
         let op = data.op
+        if (op === "survey") { projects = data.projects; return }
         if (op === "working") {
             partial = data.partial
             workingPatch = data.patch
@@ -86,9 +101,13 @@ QtObject {
             return
         }
         if (data.graph) {
-            let opening = op === "open" || op === "init"
+            let opening = ["open", "init", "clone"].includes(op)
+            if (opening && repo.path) drafts[repo.path] = draft
+            stashes = data.stashes
+            remotes = data.remotes
             let prev = changes[workIndex]
-            repo = {name:data.name, path:data.path, branch:data.branch, head:data.head, more:data.more}
+            repo = {name:data.name, path:data.path, branch:data.branch, head:data.head, more:data.more,
+                    upstream:data.upstream, ahead:data.ahead, behind:data.behind, operation:data.operation}
             graph = data.graph
             refs = data.refs
             changes = data.changes
@@ -96,15 +115,24 @@ QtObject {
             workIndex = -1
             workingPatch = []
             if (opening) {
-                draft = ""
-                recent = [{name:data.name, path:data.path}].concat(
-                            recent.filter(r => r.path !== data.path)).slice(0, 8)
+                draft = drafts[data.path] || ""
+                let existing = recent.find(r => r.path === data.path) || {}
+                recent = [Object.assign({}, existing, {name:data.name, path:data.path})].concat(
+                            recent.filter(r => r.path !== data.path))
                 go("Overview")
             }
-            if (op === "commit") draft = ""
+            let project = Object.assign({}, projects)
+            project[data.path] = Object.assign({}, repo, {dirty:dirty, date:graph.nodes[graph.headIndex]?.date})
+            projects = project
+            if (op === "commit") { draft = ""; drafts[data.path] = "" }
             let notices = {commit:"Commit created", create:"Branch created", switch:"Branch switched",
-                           refresh:"Repository refreshed", init:"Repository initialized"}
-            if (notices[op]) notice(notices[op], false)
+                           refresh:"Repository refreshed", init:"Repository initialized", clone:"Clone complete",
+                           push:"Branch pushed", pull:"Branch synchronized", fetch:"Fetch complete",
+                           merge:"Merge complete", rename:"Branch renamed", delete:"Merged branch deleted",
+                           tag:"Tag created", addRemote:"Remote added", stash:"Changes stashed",
+                           apply:"Stash applied", pop:"Stash popped", finish:"Merge committed", abort:"Merge aborted"}
+            if (data.warning) notice(data.warning, true)
+            else if (notices[op]) notice(notices[op], false)
             if (page === "Changes" && changes.length) {
                 let index = prev ? changes.findIndex(f => f.path === prev.path) : 0
                 request("working", Math.max(0, index))
@@ -116,7 +144,7 @@ QtObject {
         patch = data.patch
         fileIndex = data.fileIndex
         showDetails++
-        if (["open", "init", "switch", "commit", "more"].includes(op))
+        if (["open", "clone", "init", "switch", "commit", "more", "pull", "merge", "finish"].includes(op))
             locate(selected)
     }
     function date(text) {

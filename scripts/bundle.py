@@ -17,7 +17,7 @@ def pkg(*args):
 
 def main():
     kit = Path(pkg("--variable=libexecdir", "Qt6Core"))
-    out = Path("dist") / f"Chronicle-0.1.0-prealpha-linux-{platform.machine()}"
+    out = Path("dist") / f"Chronicle-0.2.0-prealpha-linux-{platform.machine()}"
     out.parent.mkdir(exist_ok=True)
     Path("build").mkdir(exist_ok=True)
     xml = ET.Element("RCC")

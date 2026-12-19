@@ -55,15 +55,15 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     LabelText { text: "Recent repositories"; font.weight: Font.DemiBold }
-                    LabelText { text: "Only saved paths are cleared."; color: T.sub; font.pixelSize: 13 }
+                    LabelText { text: "Removes saved paths, pins and groups."; color: T.sub; font.pixelSize: 13 }
                 }
                 ActionButton {
                     text: "Clear list"
                     enabled: Store.recent.length > 0
-                    onClicked: Store.confirm("Clear recent repositories?", "This removes saved paths. Files on disk are unaffected.", "clear", "")
+                    onClicked: Store.confirm("Clear recent repositories?", "This removes saved paths, pins and groups. Files on disk are unaffected.", "clear", "")
                 }
             }
         }
-        LabelText { text: "Chronicle    /    Genesis    /    " + Qt.application.version + "    ·    MIT"; color: T.sub; font.pixelSize: 12 }
+        LabelText { text: "Chronicle    /    Foundation    /    " + Qt.application.version + "    ·    MIT"; color: T.sub; font.pixelSize: 12 }
     }
 }

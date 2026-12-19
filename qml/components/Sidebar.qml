@@ -7,7 +7,7 @@ Rectangle {
     id: side
     color: T.rail
     property bool compact: width < 135
-    property var pages: ["Overview","History","Changes","Branches"]
+    property var pages: ["Workspace","Overview","History","Changes","Branches"]
     Rule { height: parent.height; anchors.right: parent.right }
     ColumnLayout {
         anchors { fill: parent; margins: side.compact ? 9 : 15; topMargin: 20 }
@@ -56,7 +56,7 @@ Rectangle {
                     ActionButton { text: "Initialize Repository"; symbol: "add"; width: parent.width; quiet: true; onClicked: { chooser.close(); Store.choose(true) } }
                     Rule { width: parent.width }
                     Repeater {
-                        model: Store.recent
+                        model: Store.recent.slice(0, 6)
                         ActionButton {
                             required property var modelData
                             text: modelData.name.length > 22 ? modelData.name.slice(0,22) + "…" : modelData.name
@@ -73,13 +73,13 @@ Rectangle {
         Item {
             Layout.fillWidth: true
             Layout.topMargin: 25
-            Layout.preferredHeight: 4*45
+            Layout.preferredHeight: side.pages.length * 42
             Rectangle {
                 width: parent.width
                 height: 40
                 radius: 8
                 opacity: side.pages.includes(Store.page) ? 1 : 0
-                y: Math.max(0,side.pages.indexOf(Store.page))*45
+                y: Math.max(0,side.pages.indexOf(Store.page))*42
                 color: T.tint
                 Behavior on y { NumberAnimation { duration: T.ms; easing.type: Easing.OutCubic } }
                 Behavior on opacity { NumberAnimation { duration: T.ms } }
@@ -93,7 +93,7 @@ Rectangle {
                     property bool active: Store.page === modelData
                     width: parent.width
                     height: 40
-                    y: index*45
+                    y: index*42
                     Rectangle {
                         anchors.fill: parent
                         radius: 8
@@ -103,7 +103,7 @@ Rectangle {
                     RowLayout {
                         anchors { fill: parent; leftMargin: 13; rightMargin: 9 }
                         spacing: 12
-                        Glyph { name: ["overview","history","changes","branch"][index] }
+                        Glyph { name: ["folder","overview","history","changes","branch"][index] }
                         LabelText {
                             visible: !side.compact
                             Layout.fillWidth: true
@@ -112,7 +112,7 @@ Rectangle {
                             font.weight: Store.page === modelData ? Font.DemiBold : Font.Normal
                         }
                         Rectangle {
-                            visible: !side.compact && index === 2 && Store.dirty > 0
+                            visible: !side.compact && modelData === "Changes" && Store.dirty > 0
                             radius: 6
                             color: T.hover
                             implicitWidth: badge.implicitWidth + 12

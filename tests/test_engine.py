@@ -179,3 +179,11 @@ class IndexTests(Sandbox):
         self.file.write_text("later\n")
         self.send("partial", dict(index=0, row=0), True)
         self.assertEqual(self.repo.git("show", ":story"), b"original\n")
+
+    def test_workspace(self):
+        paths = [str(self.root), str(self.base / "missing")]
+        self.file.write_text("saved")
+        result = self.send("survey", paths)["projects"]
+        self.assertEqual(result[paths[0]]["dirty"], 1)
+        self.assertEqual(result[paths[0]]["branch"], "main")
+        self.assertTrue(result[paths[1]]["unavailable"])

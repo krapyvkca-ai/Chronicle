@@ -26,6 +26,8 @@ class Session:
         op = request["op"]
         value = request.get("value")
         try:
+            if op == "survey":
+                return dict(op=op, projects=operations.survey(value, self.cancel))
             if self.repo and op not in ("open", "init", "clone"):
                 check_config(self.repo)
             if op in ("open", "init", "clone"):

@@ -94,11 +94,12 @@ Item {
                 onClicked: Store.choose(true)
             }
         }
-        LabelText {
-            text: "Recent Repositories"
-            font { weight: Font.DemiBold; pixelSize: 14 }
-            Layout.topMargin: 34
-            Layout.bottomMargin: 12
+        RowLayout {
+            Layout.topMargin: 18
+            Layout.bottomMargin: 8
+            LabelText { text: "Recent Repositories"; font.weight: Font.DemiBold; Layout.fillWidth: true }
+            ActionButton { quiet: true; text: "Workspace"; onClicked: Store.go("Workspace") }
+            ActionButton { quiet: true; text: "Clone"; symbol: "add"; onClicked: Store.cloneRepo() }
         }
         Panel {
             Layout.fillWidth: true
@@ -146,7 +147,7 @@ Item {
     }
     LabelText {
         anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 24 }
-        text: "Genesis    /    " + Qt.application.version
+        text: "Foundation    /    " + Qt.application.version
         color: T.sub
         font.pixelSize: 12
     }

@@ -110,6 +110,12 @@ void capture(QQuickWindow *window) {
         case 19:
             if (!run("!Store.repo.more && Store.graph.nodes.length===4100").toBool())
                 qFatal("History paging failed");
+            run("Store.updateProject(Store.repo.path, {pinned:true, group:'Test'}); Store.go('Workspace')");
+            break;
+        case 20:
+            if (!run("Store.projects[Store.repo.path].dirty === 0 && Store.recent[0].pinned").toBool())
+                qFatal("Workspace failed");
+            save("workspace");
             window->close();
             QCoreApplication::quit();
         }

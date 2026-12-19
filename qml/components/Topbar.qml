@@ -17,11 +17,16 @@ RowLayout {
         Layout.maximumWidth: parent.width * 0.23
         font.weight: Font.DemiBold
     }
+    LabelText {
+        visible: !!Store.repo.upstream && parent.width > 820
+        text: "↑ " + Store.repo.ahead + "   ↓ " + Store.repo.behind
+        color: T.sub; font.pixelSize: 12
+    }
     Item { Layout.fillWidth: true }
     Rectangle { implicitWidth: 7; implicitHeight: 7; radius: 4; color: Store.dirty ? T.gold : T.green }
     LabelText {
         visible: parent.width > 640
-        text: Store.dirty ? Store.dirty + (Store.dirty === 1 ? " change" : " changes") : "Clean"
+        text: Store.operation || (Store.dirty ? Store.dirty + (Store.dirty === 1 ? " change" : " changes") : "Clean")
         color: T.sub
         font.pixelSize: 13
     }

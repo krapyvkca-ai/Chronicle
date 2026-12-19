@@ -153,7 +153,7 @@ Panel {
                             LabelText { width: 29; text: cell.mark === "@" ? "" : cell.mark; font: metrics.font; color: cell.ink; horizontalAlignment: Text.AlignHCenter }
                             LabelText {
                                 leftPadding: cell.mark === "@" ? 0 : cell.line[3].match(/^ */)[0].length * metrics.averageCharacterWidth
-                                text: cell.mark === "@" ? cell.line[3] : viewer.highlight(cell.line[3].trimStart())
+                                text: cell.mark === "@" ? cell.line[3] : viewer.highlight(cell.line[3].replace(/^ +/, ""))
                                 textFormat: cell.mark === "@" ? Text.PlainText : Text.StyledText
                                 font: metrics.font
                                 color: cell.ink

@@ -163,3 +163,27 @@ def perform(session, op, value):
         repo.git("stash", op, f"stash@{{{value}}}")
     else:
         raise GitError("Unsupported operation.")
+
+
+def survey(paths, cancel):
+    """Inspect only worktrees explicitly saved in the workspace."""
+    projects = {}
+    for path in paths:
+        if cancel.is_set():
+            raise GitError("Workspace refresh cancelled.")
+        try:
+            repo = Repository(path)
+            if str(repo.root) != path:
+                raise GitError("The saved worktree no longer exists.")
+            branch = repo.branch()
+            status = repo.git("status", "--porcelain=v1", "-z", "--no-renames",
+                              "--untracked-files=all", cancel=cancel)
+            date = decode(repo.git("log", "-1", "--format=%aI", "HEAD", "--",
+                                   allow=(128,))).strip()
+            projects[path] = dict(branch=branch, dirty=status.count(b"\0"), date=date,
+                                  operation=operation(repo), **tracking(repo, branch, repo.refs()))
+        except (GitError, OSError, ValueError):
+            if cancel.is_set():
+                raise GitError("Workspace refresh cancelled.")
+            projects[path] = dict(unavailable=True)
+    return projects

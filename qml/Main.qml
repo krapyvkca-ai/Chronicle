@@ -64,7 +64,8 @@ ApplicationWindow {
             toast.showing = true
             dismiss.restart()
         }
-        function onChoose(init) { folder.createRepo = init; folder.open() }
+        function onChoose(init) { folder.createRepo = init; folder.cloning = false; folder.open() }
+        function onCloneRepo() { folder.cloning = true; folder.open() }
         function onConfirm(heading, detail, op, value) { modal.present(heading, detail, op, value) }
         function onNewBranch() { modal.present("New branch", "Create a local branch at HEAD. Your current branch will stay active.", "create", "") }
         function onPageChanged() { transition.restart() }
@@ -72,13 +73,19 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+O"; onActivated: Store.choose(false) }
     Shortcut { sequence: "Ctrl+R"; enabled: window.workspace; onActivated: Store.request("refresh") }
     Shortcut { sequence: "Ctrl+,"; onActivated: Store.go("Settings") }
+    Shortcut { sequence: "Ctrl+K"; onActivated: Store.go("Workspace") }
+    Shortcut { sequence: "Ctrl+1"; enabled: window.workspace; onActivated: Store.go("Overview") }
+    Shortcut { sequence: "Ctrl+2"; enabled: window.workspace; onActivated: Store.go("History") }
+    Shortcut { sequence: "Ctrl+3"; enabled: window.workspace; onActivated: Store.go("Changes") }
     FolderDialog {
         id: folder
         property bool createRepo
-        title: createRepo ? "Initialize a Git repository in this folder" : "Open Repository"
+        property bool cloning
+        title: cloning ? "Choose an empty folder for the clone" : createRepo ? "Initialize a Git repository in this folder" : "Open Repository"
         onAccepted: {
             let path = bridge.localPath(selectedFolder)
-            if (createRepo) Store.confirm("Initialize repository?", "Create a new Git repository in\n" + path + "?", "init", path)
+            if (cloning) Store.confirm("Clone into this empty folder?", path + "\n\nUse HTTPS without credentials, SSH or an absolute local path.", "clone", path)
+            else if (createRepo) Store.confirm("Initialize repository?", "Create a new Git repository in\n" + path + "?", "init", path)
             else Store.request("open", path)
         }
     }
@@ -107,6 +114,7 @@ ApplicationWindow {
             y: topbar.height
             width: parent.width - x - (window.workspace ? 20 : 0)
             height: parent.height - y - (window.workspace ? 18 : 0)
+            Workspace { anchors.fill: parent; visible: Store.page === "Workspace" }
             Welcome { anchors.fill: parent; visible: Store.page === "Welcome" }
             History { anchors.fill: parent; visible: ["Overview","History"].includes(Store.page) }
             Changes { anchors.fill: parent; visible: Store.page === "Changes" }
@@ -127,6 +135,26 @@ ApplicationWindow {
             running: T.motion && Store.busy
         }
     }
+    Panel {
+        id: activity
+        visible: Store.busy && delayElapsed
+        property bool delayElapsed: false
+        width: busyText.implicitWidth + 36
+        height: 48
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 17
+        border.color: T.accent
+        Timer { interval: 240; running: Store.busy; onTriggered: activity.delayElapsed = true }
+        Connections { target: Store; function onBusyChanged() { if (!Store.busy) activity.delayElapsed = false } }
+        Row {
+            id: busyText
+            anchors.centerIn: parent
+            spacing: 12
+            LabelText { height: 34; text: "Working  ·  " + Store.task + "…" }
+            ActionButton { visible: ["fetch","survey","contributors"].includes(Store.task); text: "Cancel"; onClicked: Store.dispatch("cancel") }
+        }
+    }
     Popup {
         id: modal
         anchors.centerIn: Overlay.overlay
@@ -142,13 +170,19 @@ ApplicationWindow {
             value = payload
             headingText.text = heading
             detailText.text = detail
-            branchName.clear()
+            branchName.text = action === "group" ? (payload.group || "") : action === "rename" ? payload : ""
+            remoteUrl.clear()
             open()
-            if (op === "create") branchName.forceActiveFocus()
+            if (branchName.visible) branchName.forceActiveFocus()
         }
         function submit() {
             if (op === "clear") Store.recent = []
-            else if (op) Store.request(op, op === "create" ? branchName.text : value)
+            else if (op === "group") Store.updateProject(value.path, {group:branchName.text.trim()})
+            else if (op === "forget") Store.recent = Store.recent.filter(r => r.path !== value)
+            else if (op === "clone") Store.request(op, {path:value, url:branchName.text.trim()})
+            else if (op === "rename") Store.request(op, {old:value, name:branchName.text.trim()})
+            else if (op === "addRemote") Store.request(op, {name:branchName.text.trim(), url:remoteUrl.text.trim()})
+            else if (op) Store.request(op, branchName.visible ? branchName.text.trim() : value)
             close()
         }
         background: Panel {}
@@ -166,22 +200,31 @@ ApplicationWindow {
             TextField {
                 id: branchName
                 Layout.fillWidth: true
-                visible: modal.op === "create"
+                visible: ["create","rename","stash","tag","clone","addRemote","group"].includes(modal.op)
                 color: T.text
-                placeholderText: "Branch name"
+                placeholderText: ({tag:"Tag name", clone:"Repository URL", stash:"Optional stash message", group:"Group name", addRemote:"Remote name"})[modal.op] || "Branch name"
                 placeholderTextColor: T.sub
                 padding: 10
                 font.pixelSize: 14
                 background: Rectangle { color: T.canvas; border.color: T.accent; radius: 7 }
-                onAccepted: if (text.trim()) modal.submit()
+                onAccepted: if (submitButton.enabled) modal.submit()
+            }
+            Field {
+                id: remoteUrl
+                visible: modal.op === "addRemote"
+                placeholderText: "Remote URL without credentials"
+                Layout.fillWidth: true
+                onAccepted: if (submitButton.enabled) modal.submit()
             }
             RowLayout {
                 Item { Layout.fillWidth: true }
                 ActionButton { text: "Cancel"; visible: !!modal.op; quiet: true; onClicked: modal.close() }
                 ActionButton {
+                    id: submitButton
                     text: modal.op ? "Confirm" : "Close"
                     primary: true
-                    enabled: modal.op !== "create" || branchName.text.trim()
+                    enabled: !Store.busy && (!branchName.visible || !!branchName.text.trim() || ["group","stash"].includes(modal.op))
+                             && (!remoteUrl.visible || !!remoteUrl.text.trim())
                     onClicked: modal.submit()
                 }
             }
