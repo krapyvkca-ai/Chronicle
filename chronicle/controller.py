@@ -1,6 +1,10 @@
 """Single-owner session, shared by both Qt hosts."""
 
 from pathlib import Path
+from threading import Event
+
+from . import operations
+from .process import check_config, public_error
 
 from .diff import rows
 from .git import GitError, Repository
@@ -9,6 +13,7 @@ from .graph import layout
 
 class Session:
     def __init__(self):
+        self.cancel = Event()
         self.repo = None
         self.limit = 4000
         self.selected = ""
@@ -20,9 +25,13 @@ class Session:
         op = request["op"]
         value = request.get("value")
         try:
-            if op in ("open", "init"):
+            if self.repo and op not in ("open", "init", "clone"):
+                check_config(self.repo)
+            if op in ("open", "init", "clone"):
                 fresh = Session()
-                fresh.repo = Repository(Path(value).expanduser(), op == "init")
+                fresh.cancel = self.cancel
+                fresh.repo = (operations.clone(value) if op == "clone"
+                              else Repository(Path(value).expanduser(), op == "init"))
                 response = fresh.refresh()
                 self.__dict__.update(fresh.__dict__)
             elif not self.repo:
@@ -36,12 +45,17 @@ class Session:
                 response = self.details(value)
             elif op in ("diff", "working"):
                 response = self.preview(value, op == "working")
-            elif op in ("stage", "commit", "create", "switch"):
+            elif op in operations.ACTIONS or op in ("stage", "commit", "create", "switch"):
+                state = operations.operation(self.repo)
+                if state and op not in ("stage", "finish", "abort", "fetch"):
+                    raise GitError(f"{state} in progress. Finish it before running this action.")
                 if self.repo.head() != self.head or self.repo.branch() != self.branch:
                     raise GitError("HEAD changed outside Chronicle. Refresh before continuing.")
                 if op != "create" and self.repo.staged_state() != self.index_state:
                     raise GitError("The index changed outside Chronicle. Refresh and review staged files.")
-                if op == "stage":
+                if op in operations.ACTIONS:
+                    operations.perform(self, op, value)
+                elif op == "stage":
                     self.repo.stage(self.changes[value])
                 elif op == "switch":
                     if not any(r["name"] == value and r["kind"] == "heads" for r in self.refs):
@@ -51,12 +65,18 @@ class Session:
                     self.repo.create(value)
                 else:
                     self.repo.commit(value)
-                response = self.refresh(follow=op in ("commit", "switch"))
+                response = self.refresh(follow=op in ("commit", "switch", "pull", "merge", "finish", "abort"))
             else:
                 raise GitError("Unknown command.")
             return dict(op=op, **response)
         except (GitError, OSError, ValueError, IndexError, KeyError) as error:
-            return dict(op=op, error=str(error))
+            if op in ("merge", "apply", "pop", "pull", "finish", "abort") and self.repo:
+                try:
+                    check_config(self.repo)
+                    return dict(op=op, warning=public_error(str(error)), **self.refresh())
+                except (GitError, OSError, ValueError):
+                    pass
+            return dict(op=op, error=public_error(str(error)))
 
     def refresh(self, follow=False):
         repo = self.repo
@@ -68,7 +88,12 @@ class Session:
         if follow or self.selected not in self.by_id:
             self.selected = self.head or (commits[-1].oid if commits else "")
         graph = layout(commits, self.head)
-        result = dict(path=str(repo.root), name=repo.root.name or "/", head=self.head,
+        self.urls = operations.remotes(repo)
+        self.stash_list = operations.stashes(repo)
+        result = dict(remotes=list(self.urls), stashes=self.stash_list,
+                      operation=operations.operation(repo),
+                      **operations.tracking(repo, self.branch, self.refs),
+                      path=str(repo.root), name=repo.root.name or "/", head=self.head,
                       branch=self.branch, refs=self.refs, graph=graph, more=more,
                       changes=[f.view() for f in self.changes])
         if self.selected:

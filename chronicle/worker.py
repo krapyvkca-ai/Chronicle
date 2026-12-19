@@ -2,6 +2,7 @@
 
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 from .controller import Session
 
@@ -14,7 +15,17 @@ def execute(session, message):
     return json.dumps(payload, separators=(",", ":"))
 
 
+def submit(pool, session, message, deliver):
+    if message.strip() == "cancel":
+        session.cancel.set()
+        return
+    session.cancel.clear()
+    future = pool.submit(execute, session, message)
+    future.add_done_callback(lambda job: deliver(job.result()))
+
+
 if __name__ == "__main__":
     session = Session()
-    for line in sys.stdin:
-        print(execute(session, line), flush=True)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        for line in sys.stdin:
+            submit(pool, session, line, lambda result: print(result, flush=True))

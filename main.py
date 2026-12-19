@@ -7,7 +7,7 @@ from pathlib import Path
 
 from chronicle import VERSION
 from chronicle.controller import Session
-from chronicle.worker import execute
+from chronicle.worker import submit
 
 ROOT = Path(__file__).resolve().parent
 
@@ -27,8 +27,7 @@ def launch():
 
         @Slot(str)
         def send(self, message):
-            future = pool.submit(execute, session, message)
-            future.add_done_callback(lambda job: self.received.emit(job.result()))
+            submit(pool, session, message, self.received.emit)
 
     app = QGuiApplication(sys.argv)
     app.setOrganizationName("Chronicle")

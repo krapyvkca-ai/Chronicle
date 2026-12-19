@@ -1,0 +1,139 @@
+"""Exercise Foundation operations in disposable worktrees and bare remotes."""
+
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from chronicle.controller import Session
+from chronicle.git import GitError
+from chronicle.operations import validate_url
+from chronicle.process import public_error
+
+WORK = Path(__file__).resolve().parent / "work"
+
+
+class Sandbox(unittest.TestCase):
+    def setUp(self):
+        WORK.mkdir(exist_ok=True)
+        tmp = tempfile.TemporaryDirectory(dir=WORK)
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.root = self.base / "source"
+        self.root.mkdir()
+        env = patch.dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                         GIT_CEILING_DIRECTORIES=str(self.base), GIT_AUTHOR_NAME="Test",
+                         GIT_COMMITTER_NAME="Test", GIT_AUTHOR_EMAIL="test@example.invalid",
+                         GIT_COMMITTER_EMAIL="test@example.invalid")
+        env.start()
+        self.addCleanup(env.stop)
+        self.session = Session()
+        self.send("init", str(self.root))
+        self.repo = self.session.repo
+        self.file = self.root / "story"
+        self.save("original\n")
+
+    def save(self, text):
+        self.file.write_text(text)
+        self.repo.git("add", "story")
+        self.repo.commit("Snapshot")
+        self.send("refresh")
+
+    def send(self, op, value=None, fail=False):
+        result = self.session.handle(dict(op=op, value=value))
+        self.assertEqual(bool(result.get("error") or result.get("warning")), fail, result)
+        return result
+
+
+class Engine(Sandbox):
+    def test_network_roundtrip(self):
+        bare = self.base / "origin.git"
+        subprocess.run(["git", "init", "--bare", "-q", "-b", "main", bare], check=True)
+        self.send("addRemote", {"name": "origin", "url": str(bare)})
+        self.assertEqual(self.send("push", "origin")["upstream"], "origin/main")
+        dest = self.base / "clone"
+        dest.mkdir()
+        self.send("clone", {"path": str(dest), "url": str(bare)})
+        self.assertEqual(self.session.repo.root, dest)
+        self.save("new\n")
+        self.send("open", str(self.root))
+        self.assertEqual(self.send("refresh")["ahead"], 1)
+        self.send("push", "origin")
+        self.send("open", str(dest))
+        self.assertEqual(self.send("fetch", "origin")["behind"], 1)
+        (dest / "story").write_text("keep")
+        self.send("pull", "origin", fail=True)
+        self.assertEqual((dest / "story").read_text(), "keep")
+        self.send("stash", "protected")
+        self.assertEqual(self.send("pull", "origin")["behind"], 0)
+        self.assertEqual((dest / "story").read_text(), "new\n")
+
+    def test_refs_and_conflict(self):
+        self.send("create", "work")
+        self.send("rename", dict(old="work", name="side"))
+        self.send("tag", "one")
+        self.send("switch", "side")
+        self.save("side\n")
+        self.send("switch", "main")
+        self.save("main\n")
+        self.send("delete", "side", fail=True)
+        result = self.send("merge", "side", fail=True)
+        self.assertEqual(result["operation"], "Merge")
+        self.assertEqual(result["changes"][0]["code"], "U")
+        self.send("finish", fail=True)
+        self.send("abort")
+        self.assertEqual(self.file.read_text(), "main\n")
+        self.send("merge", "side", fail=True)
+        self.file.write_text("combined\n")
+        self.send("stage", 0)
+        self.assertFalse(self.send("finish")["operation"])
+        self.send("delete", "side")
+
+    def test_stash(self):
+        self.file.write_text("modified")
+        (self.root / "added").write_text("extra")
+        self.assertEqual(len(self.send("stash", "save")["stashes"]), 1)
+        self.send("apply", 0)
+        self.assertEqual(self.file.read_text(), "modified")
+        self.send("stash", "save again")
+        self.assertEqual(len(self.send("pop", 0)["stashes"]), 1)
+        self.assertEqual((self.root / "added").read_text(), "extra")
+
+    def test_no_hooks_or_local_commands(self):
+        hook = self.root / ".git/hooks/pre-commit"
+        hook.write_text("#!/bin/sh\nexit 1\n")
+        hook.chmod(0o755)
+        self.save("ok")
+        self.repo.git("config", "filter.test.clean", "false")
+        self.send("refresh", fail=True)
+
+    def test_errors(self):
+        for url in ("ext::command", "https://user:password@example.invalid/project",
+                    "https://server/project?access_token=value", "--upload-pack=bad"):
+            with self.assertRaises(GitError):
+                validate_url(url)
+        self.assertNotIn("password", public_error("https://user:password@example.invalid"))
+        self.send("addRemote", dict(name="missing", url=str(self.base / "gone")))
+        self.send("fetch", "missing", fail=True)
+
+    def test_fetch_auth_and_cancellation(self):
+        from threading import Timer
+        from time import monotonic
+
+        self.send("addRemote", dict(name="sample", url="ssh://git@example.invalid/repo"))
+        # Exercise the real Git SSH transport without contacting a server.
+        transport = self.base / "ssh-test"
+        transport.write_text("#!/bin/sh\necho 'Permission denied (publickey).' >&2\nexit 1\n")
+        transport.chmod(0o755)
+        with patch.dict(os.environ, GIT_SSH_COMMAND=str(transport), GIT_SSH_VARIANT="ssh"):
+            self.assertIn("Permission denied", self.send("fetch", "sample", True)["error"])
+            transport.write_text("#!/bin/sh\nexec sleep 8\n")
+            timer = Timer(0.25, self.session.cancel.set)
+            timer.start()
+            start = monotonic()
+            self.assertIn("Cancelled", self.send("fetch", "sample", True)["error"])
+            self.assertLess(monotonic() - start, 4)
+            timer.join()
+            self.assertEqual(self.file.read_text(), "original\n")

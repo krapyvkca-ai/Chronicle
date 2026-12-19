@@ -1,18 +1,10 @@
 """Local Git plumbing. Never run on the GUI thread."""
 
 import os
-import subprocess
+from .process import GitError, decode, run_git, check_config
 from pathlib import Path
 
 from .models import Commit, File, display
-
-
-class GitError(Exception):
-    pass
-
-
-def decode(data: bytes) -> str:
-    return data.decode("utf-8", "replace")
 
 
 def without_lf(data: bytes) -> bytes:
@@ -33,26 +25,11 @@ class Repository:
         raw = without_lf(self.git("rev-parse", "--show-toplevel"))
         self.root = Path(os.fsdecode(raw))
 
-    def run(self, *args, allow=(), data=None):
-        env = os.environ.copy()
-        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
-                    "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE", "GIT_PREFIX"):
-            env.pop(key, None)
-        env.update(GIT_TERMINAL_PROMPT="0", GIT_LITERAL_PATHSPECS="1",
-                   GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1", LC_ALL="C")
-        command = ["git", "--no-pager", "-c", "color.ui=false",
-                   "-c", "core.fsmonitor=false", *args]
-        try:
-            proc = subprocess.run(command, input=data or b"", capture_output=True,
-                                  cwd=self.root, env=env, timeout=120)
-        except FileNotFoundError as error:
-            raise GitError("Git or the repository folder is missing. Check Git and PATH.") from error
-        except subprocess.TimeoutExpired as error:
-            raise GitError("Git timed out. Refresh to check repository state.") from error
-        if proc.returncode and proc.returncode not in allow:
-            raise GitError(decode(proc.stderr or proc.stdout).strip()[:2400]
-                           or f"Git exited with code {proc.returncode}.")
-        return proc
+        check_config(self)
+        self.git_dir = Path(os.fsdecode(without_lf(self.git("rev-parse", "--absolute-git-dir"))))
+
+    def run(self, *args, **kwargs):
+        return run_git(self.root, *args, **kwargs)
 
     def git(self, *args, **kwargs):
         return self.run(*args, **kwargs).stdout
@@ -61,20 +38,20 @@ class Repository:
         return decode(self.git("rev-parse", "--verify", "-q", "HEAD", allow=(1,))).strip()
 
     def branch(self):
-        raw = self.git("symbolic-ref", "--quiet", "--short", "HEAD", allow=(1,))
-        return display(without_lf(raw))
+        raw = self.git("symbolic-ref", "--quiet", "HEAD", allow=(1,))
+        return display(without_lf(raw).removeprefix(b"refs/heads/"))
 
     def refs(self):
-        fmt = "%(refname)%00%(objectname)%00%(*objectname)%00%(subject)"
+        fmt = "%(refname)%00%(objectname)%00%(*objectname)%00%(upstream:short)%00%(subject)"
         rows = self.git("for-each-ref", "--sort=-committerdate", "--format=" + fmt,
                         "refs/heads", "refs/remotes", "refs/tags")
         result = []
         for row in rows.split(b"\n"):
             if not row:
                 continue
-            ref, oid, target, subject = row.split(b"\0", 3)
+            ref, oid, target, upstream, subject = row.split(b"\0", 4)
             _, kind, name = ref.split(b"/", 2)
-            result.append(dict(kind=decode(kind), name=display(name),
+            result.append(dict(kind=decode(kind), name=display(name), upstream=display(upstream),
                                oid=decode(target or oid), title=display(subject)))
         return result
 
@@ -88,7 +65,7 @@ class Repository:
             return [Commit(decode(o), decode(p).split(), display(a), decode(d), display(t))
                     for o, p, a, d, t in zip(*[iter(fields)] * 5)]
 
-        items = read(f"--max-count={limit + 1}", "--all", *(["HEAD"] if head else []))
+        items = read(f"--max-count={limit + 1}", "--branches", "--tags", "--remotes", *(["HEAD"] if head else []))
         more = len(items) > limit
         items = items[:limit]
         by_id = {c.oid: c for c in items}
