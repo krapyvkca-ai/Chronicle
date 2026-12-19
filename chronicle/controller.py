@@ -3,7 +3,7 @@
 from pathlib import Path
 from threading import Event
 
-from . import operations
+from . import operations, merge
 from .process import check_config, public_error
 
 from .diff import rows, editable, selected_patch
@@ -21,6 +21,7 @@ class Session:
         self.changes = []
         self.head = ""
         self.previewed = None
+        self.conflict = None
 
     def handle(self, request):
         op = request["op"]
@@ -39,6 +40,9 @@ class Session:
                 self.__dict__.update(fresh.__dict__)
             elif not self.repo:
                 raise GitError("Open a repository first.")
+            elif op == "conflict":
+                view, self.conflict = merge.inspect(self.repo, self.changes[value])
+                response = dict(view=view, index=value)
             elif op == "refresh":
                 response = self.refresh()
             elif op == "more":
@@ -48,9 +52,9 @@ class Session:
                 response = self.details(value)
             elif op in ("diff", "working"):
                 response = self.preview(value, op == "working")
-            elif op in operations.ACTIONS or op in ("partial", "stage", "commit", "create", "switch"):
+            elif op in operations.ACTIONS or op in ("resolve", "partial", "stage", "commit", "create", "switch"):
                 state = operations.operation(self.repo)
-                if state and op not in ("stage", "finish", "abort", "fetch"):
+                if state and op not in ("stage", "resolve", "finish", "abort", "fetch"):
                     raise GitError(f"{state} in progress. Finish it before running this action.")
                 if self.repo.head() != self.head or self.repo.branch() != self.branch:
                     raise GitError("HEAD changed outside Chronicle. Refresh before continuing.")
@@ -58,6 +62,8 @@ class Session:
                     raise GitError("The index changed outside Chronicle. Refresh and review staged files.")
                 if op in operations.ACTIONS:
                     operations.perform(self, op, value)
+                elif op == "resolve":
+                    merge.save(self.repo, self.changes[value["index"]], self.conflict, value["text"])
                 elif op == "partial":
                     self.partial(value)
                 elif op == "stage":
@@ -89,6 +95,7 @@ class Session:
         commits, more = repo.history(self.head, self.refs, self.limit)
         self.by_id = {c.oid: c for c in commits}
         self.previewed = None
+        self.conflict = None
         self.index_state = repo.staged_state()
         self.changes = repo.changes()
         if follow or self.selected not in self.by_id:

@@ -6,7 +6,7 @@ import tempfile
 from pathlib import Path
 
 
-def fixture():
+def fixture(conflict=False):
     base = Path(__file__).resolve().parent / "work"
     base.mkdir(exist_ok=True)
     root = Path(tempfile.mkdtemp(dir=base)) / "atlas"
@@ -44,6 +44,16 @@ def fixture():
     commit(7, "Scale map labels", "map.py",
            'DEFAULT_ZOOM = 12\n\n\ndef draw(view, zoom=DEFAULT_ZOOM):\n'
            '    scale = max(1, zoom / DEFAULT_ZOOM)\n    view.scale_labels(scale)\n    return view.render()\n')
+    if conflict:
+        git("switch", "-c", "labels")
+        commit(8, "Increase label size", "labels.py", "size = 14\n")
+        git("switch", "-c", "compact")
+        commit(9, "Use small labels", "labels.py", "size = 10\n")
+        git("switch", "labels")
+        commit(10, "Improve legibility", "labels.py", "size = 16\n")
+        result = subprocess.run(["git", "merge", "compact"], cwd=root, env=env, capture_output=True)
+        assert result.returncode == 1
+        return root
     (root/"keys.py").write_text('shortcuts = {\n    "M": "Map",\n    "L": "Layers",\n    "/": "Search",\n}\n')
     (root/"README.md").write_text("# Atlas\n\nOffline maps.\n")
     git("add", "README.md")
@@ -52,4 +62,5 @@ def fixture():
 
 
 if __name__ == "__main__":
-    print(fixture())
+    import sys
+    print(fixture("--conflict" in sys.argv))

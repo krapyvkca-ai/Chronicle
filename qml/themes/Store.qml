@@ -28,6 +28,7 @@ QtObject {
     property var stashes: []
     property var remotes: []
     property string operation: repo.operation || ""
+    property var conflict: ({})
     property var conflicts: changes.filter(f => f.code === "U")
     function updateProject(path, props) {
         recent = recent.map(r => r.path === path ? Object.assign({}, r, props) : r)
@@ -88,6 +89,7 @@ QtObject {
         busy = false
         if (data.error) { notice(data.error, true); return }
         let op = data.op
+        if (op === "conflict") { conflict = data; return }
         if (op === "survey") { projects = data.projects; return }
         if (op === "working") {
             partial = data.partial
@@ -103,6 +105,7 @@ QtObject {
         if (data.graph) {
             let opening = ["open", "init", "clone"].includes(op)
             if (opening && repo.path) drafts[repo.path] = draft
+            conflict = {}
             stashes = data.stashes
             remotes = data.remotes
             let prev = changes[workIndex]
@@ -128,7 +131,7 @@ QtObject {
             let notices = {commit:"Commit created", create:"Branch created", switch:"Branch switched",
                            refresh:"Repository refreshed", init:"Repository initialized", clone:"Clone complete",
                            push:"Branch pushed", pull:"Branch synchronized", fetch:"Fetch complete",
-                           merge:"Merge complete", rename:"Branch renamed", delete:"Merged branch deleted",
+                           resolve:"Resolution saved and staged", merge:"Merge complete", rename:"Branch renamed", delete:"Merged branch deleted",
                            tag:"Tag created", addRemote:"Remote added", stash:"Changes stashed",
                            apply:"Stash applied", pop:"Stash popped", finish:"Merge committed", abort:"Merge aborted"}
             if (data.warning) notice(data.warning, true)

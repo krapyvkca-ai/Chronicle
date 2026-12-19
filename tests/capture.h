@@ -116,6 +116,21 @@ void capture(QQuickWindow *window) {
             if (!run("Store.projects[Store.repo.path].dirty === 0 && Store.recent[0].pinned").toBool())
                 qFatal("Workspace failed");
             save("workspace");
+            run("Store.request('open', Qt.application.arguments[4])");
+            break;
+        case 21:
+            run("Store.go('Merge Studio')");
+            break;
+        case 22:
+            QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(262, 138));
+            break;
+        case 23:
+            if (!run("studioView.blocks.length===1").toBool()) qFatal("Missing conflict block");
+            save("merge");
+            run("studioView.use('incoming')");
+            break;
+        case 24:
+            if (run("studioView.blocks.length").toInt()) qFatal("Block selection failed");
             window->close();
             QCoreApplication::quit();
         }

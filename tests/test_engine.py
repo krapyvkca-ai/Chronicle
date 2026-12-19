@@ -187,3 +187,30 @@ class IndexTests(Sandbox):
         self.assertEqual(result[paths[0]]["dirty"], 1)
         self.assertEqual(result[paths[0]]["branch"], "main")
         self.assertTrue(result[paths[1]]["unavailable"])
+
+
+class MergeStudioTests(Sandbox):
+    def conflict(self):
+        self.send("create", "topic")
+        self.send("switch", "topic")
+        self.save("incoming\n")
+        self.send("switch", "main")
+        self.save("local\n")
+        self.send("merge", "topic", True)
+        return self.send("conflict", 0)["view"]
+
+    def test_resolution(self):
+        view = self.conflict()
+        self.assertEqual([view[k] for k in ("base", "local", "incoming")],
+                         ["original\n", "local\n", "incoming\n"])
+        self.send("resolve", dict(index=0, text=view["result"]), True)
+        self.send("resolve", dict(index=0, text="resolved\n"))
+        self.assertFalse(self.repo.git("ls-files", "-u"))
+        self.send("finish")
+        self.assertEqual(self.repo.git("show", "HEAD:story"), b"resolved\n")
+
+    def test_external_edit(self):
+        self.conflict()
+        self.file.write_text("external\n")
+        self.send("resolve", dict(index=0, text="resolved"), True)
+        self.assertEqual(self.file.read_text(), "external\n")
