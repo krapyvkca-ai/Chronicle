@@ -28,6 +28,7 @@ class Session:
         self.files = []
         self.changes = []
         self.head = ""
+        self.cached = None
         self.previewed = None
         self.conflict = None
 
@@ -44,7 +45,10 @@ class Session:
                 fresh.cancel = self.cancel
                 fresh.repo = (operations.clone(value) if op == "clone"
                               else Repository(Path(value).expanduser(), op == "init"))
-                response = fresh.refresh()
+                # Retain only the last immutable, bounded history window.
+                if op == "open":
+                    fresh.cached = self.cached
+                response = fresh.refresh(reuse=True)
                 self.__dict__.update(fresh.__dict__)
             elif not self.repo:
                 raise GitError("Open a repository first.")
@@ -116,7 +120,8 @@ class Session:
                     self.repo.create(value)
                 else:
                     self.repo.commit(value)
-                response = self.refresh(follow=op in ("commit", "switch", "pull", "merge", "finish", "abort"))
+                response = self.refresh(follow=op in ("commit", "switch", "pull", "merge", "finish", "abort"),
+                                        reuse=op in ("stage", "partial"))
             else:
                 raise GitError("Unknown command.")
             return dict(op=op, **response)
@@ -129,7 +134,19 @@ class Session:
                     pass
             return dict(op=op, error=public_error(str(error)))
 
-    def refresh(self, follow=False):
+    def history_key(self):
+        repo = self.repo
+        def stamp(path):
+            try:
+                info = path.stat()
+                return info.st_ino, info.st_size, info.st_mtime_ns
+            except FileNotFoundError:
+                return None
+        return (repo.root, repo.git_dir, self.head, self.refs, self.limit, self.offset,
+                self.filter_ref, self.author, stamp(repo.root / ".mailmap"),
+                stamp(repo.git_dir / "config"), stamp(repo.git_dir / "shallow"))
+
+    def refresh(self, follow=False, reuse=False):
         repo = self.repo
         self.head, self.branch, self.refs = repo.head(), repo.branch(), repo.refs()
         valid = {"refs/" + r["kind"] + "/" + r["name"] for r in self.refs}
@@ -137,9 +154,15 @@ class Session:
             self.filter_ref = ""
         if follow:
             self.author, self.offset = "", 0
-        commits, more = repo.history(self.head, self.refs, self.limit, self.filter_ref, self.offset)
-        if self.author:
-            commits = [c for c in commits if self.author == c.author or self.author in c.coauthors]
+        key = self.history_key()
+        if reuse and self.cached and self.cached[0] == key:
+            _, commits, graph, more = self.cached
+        else:
+            commits, more = repo.history(self.head, self.refs, self.limit, self.filter_ref, self.offset)
+            if self.author:
+                commits = [c for c in commits if self.author == c.author or self.author in c.coauthors]
+            graph = layout(commits, self.head)
+            self.cached = key, commits, graph, more
         self.by_id = {c.oid: c for c in commits}
         self.previewed = None
         self.conflict = None
@@ -149,7 +172,6 @@ class Session:
             self.selected = self.head if self.head in self.by_id else (commits[-1].oid if commits else "")
         if self.comparison not in self.by_id:
             self.comparison = ""
-        graph = layout(commits, self.head)
         self.urls = operations.remotes(repo)
         self.stash_list = operations.stashes(repo)
         result = dict(filterRef=self.filter_ref, author=self.author, offset=self.offset,

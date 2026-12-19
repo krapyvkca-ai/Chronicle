@@ -276,3 +276,19 @@ class SnapshotTests(Sandbox):
         self.assertEqual(self.repo.head(), head)
         self.assertEqual(self.repo.staged_state(), original)
         self.assertEqual(self.file.read_text(), "newer\n")
+
+
+class HistoryCacheTests(Sandbox):
+    def test_reopen_and_invalidate(self):
+        original = self.session.cached[2]
+        self.send("open", str(self.root))
+        self.assertIs(self.session.cached[2], original)
+        self.file.write_text("changed\n")
+        self.repo.git("add", "story")
+        self.repo.commit("Next")
+        self.send("open", str(self.root))
+        self.assertIsNot(self.session.cached[2], original)
+        self.assertEqual(len(self.session.by_id), 2)
+        original = self.session.cached[2]
+        self.send("refresh")
+        self.assertIsNot(self.session.cached[2], original)

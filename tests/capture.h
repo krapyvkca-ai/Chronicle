@@ -1,9 +1,11 @@
+#include "benchmark.h"
 // Exercise the actual QML scene in a private settings directory.
 #include <QQmlExpression>
 #include <QTimer>
 #include <QtTest/QTest>
 
 void capture(QQuickWindow *window) {
+    if (QCoreApplication::arguments().value(2) == "--bench") return benchmark(window);
     auto timer = new QTimer(window);
     QObject::connect(timer, &QTimer::timeout, window, [window, step=0]() mutable {
         auto run = [window](QString expression) {
