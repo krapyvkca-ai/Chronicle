@@ -36,6 +36,7 @@ ColumnLayout {
             }
         }
     }
+    HistoryTools { visible: !history.overview; Layout.fillWidth: true }
     SplitView {
         Layout.fillHeight: true
         Layout.fillWidth: true

@@ -36,7 +36,7 @@ Panel {
                 implicitWidth: 23; implicitHeight: 23; radius: 12; color: T.tint
                 LabelText { text: Store.current.author?.charAt(0).toUpperCase() || ""; anchors.centerIn: parent; color: T.accent; font { pixelSize: 12; bold: true } }
             }
-            LabelText { Layout.fillWidth: true; text: Store.current.author || ""; font.pixelSize: 13; color: T.sub }
+            LabelText { Layout.fillWidth: true; text: [Store.current.author || ""].concat(Store.current.coauthors || []).join("  ·  "); font.pixelSize: 13; color: T.sub }
             ActionButton {
                 text: "Details"
                 quiet: true
@@ -67,6 +67,17 @@ Panel {
                 LabelText { text: "Commit details"; font.pixelSize: 18; Layout.fillWidth: true }
                 ActionButton { quiet: true; symbol: "close"; onClicked: metadata.close() }
             }
+            Row {
+                spacing: 5
+                Repeater {
+                    model: Store.current.parents || []
+                    ActionButton {
+                        required property string modelData
+                        text: "↰  " + modelData.slice(0,7)
+                        onClicked: { metadata.close(); Store.jump(modelData) }
+                    }
+                }
+            }
             ScrollView {
                 Layout.fillHeight: true
                 Layout.fillWidth: true
@@ -75,7 +86,7 @@ Panel {
                     selectByMouse: true
                     color: T.text
                     wrapMode: TextEdit.Wrap
-                    text: [Store.current.oid,Store.current.author,Store.current.date,
+                    text: [Store.current.oid,Store.current.author,Store.current.coauthors?.join(", "),Store.current.date,
                            Store.current.refs?.join("    "), "", Store.current.title, Store.body, "",
                            "Parents", Store.current.parents?.join("\n") || "Root commit"].join("\n")
                 }

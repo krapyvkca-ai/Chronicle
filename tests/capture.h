@@ -87,11 +87,11 @@ void capture(QQuickWindow *window) {
             run("Store.go('History')");
             break;
         case 15:
-            QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(1136,102));
+            QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(1136,148));
             break;
         case 16:
             save("fit");
-            QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(534, 325));
+            QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(534, 359));
             break;
         case 17:
             if (run("Store.selected").toInt() != 2) qFatal("Node selection failed");
@@ -131,6 +131,11 @@ void capture(QQuickWindow *window) {
             break;
         case 24:
             if (run("studioView.blocks.length").toInt()) qFatal("Block selection failed");
+            run("Store.go('Contributors')");
+            break;
+        case 25:
+            if (run("Store.people.length").toInt() < 1) qFatal("Missing contributor data");
+            save("contributors");
             window->close();
             QCoreApplication::quit();
         }

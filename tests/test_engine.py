@@ -214,3 +214,40 @@ class MergeStudioTests(Sandbox):
         self.file.write_text("external\n")
         self.send("resolve", dict(index=0, text="resolved"), True)
         self.assertEqual(self.file.read_text(), "external\n")
+
+
+class HistoryTests(Sandbox):
+    def test_comparison(self):
+        base = self.repo.head()
+        self.save("two\n")
+        self.save("three\n")
+        self.send("select", self.repo.head())
+        data = self.send("compare", base)
+        self.assertEqual(data["patch"][1][3], "original")
+        self.assertEqual(self.send("compare", "")["patch"][1][3], "two")
+
+    def test_mailmap(self):
+        (self.root / ".mailmap").write_text("Contributor <new@example.invalid> Alias <old@example.invalid>\n")
+        self.file.write_text("new\n")
+        self.repo.git("add", "story")
+        self.repo.commit("Change\n\nCo-authored-by: Alias <old@example.invalid>")
+        self.send("refresh")
+        people = self.send("contributors")["people"]
+        self.assertEqual(people[0]["commits"], 2)
+        self.assertEqual(people[1]["name"], "Contributor")
+        self.assertEqual(people[1]["coauthored"], 1)
+        self.assertEqual(people[1]["removed"], 1)
+        graph = self.send("filter", {"ref":"", "author":"Contributor"})["graph"]
+        self.assertEqual(len(graph["nodes"]), 1)
+        self.assertEqual(graph["nodes"][0]["coauthors"], ["Contributor"])
+
+    def test_shared_tips_and_filter(self):
+        self.send("create", "topic")
+        view = self.send("create", "other")
+        self.assertEqual(len(view["graph"]["nodes"]), 1)
+        self.assertEqual(len(view["graph"]["nodes"][0]["refs"]), 3)
+        self.save("next\n")
+        result = self.send("filter", {"ref":"refs/heads/topic", "author":""})
+        self.assertEqual(len(result["graph"]["nodes"]), 1)
+        self.assertEqual(result["graph"]["headIndex"], -1)
+        self.assertEqual(self.send("atHead")["graph"]["headIndex"], 1)

@@ -19,6 +19,7 @@ class Commit:
     refs: list[str] = field(default_factory=list)
     lane: int = -1
     color: int = 0
+    coauthors: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)

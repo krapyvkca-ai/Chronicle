@@ -119,6 +119,7 @@ ApplicationWindow {
             History { anchors.fill: parent; visible: ["Overview","History"].includes(Store.page) }
             Changes { anchors.fill: parent; visible: Store.page === "Changes" }
             Branches { anchors.fill: parent; visible: Store.page === "Branches" }
+            Contributors { anchors.fill: parent; visible: Store.page === "Contributors" }
             MergeStudio { id: studioView; anchors.fill: parent; visible: Store.page === "Merge Studio" }
             Preferences { anchors.fill: parent; visible: Store.page === "Settings" }
             NumberAnimation { id: transition; target: pages; property: "opacity"; from: 0.36; to: 1; duration: T.ms }

@@ -120,14 +120,15 @@ Panel {
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14; topMargin: 10 }
         height: 36
         spacing: 5
-        LabelText { text: "Commit history"; font { pixelSize: 16; weight: Font.DemiBold } }
+        LabelText { text: (Store.repo.author || Store.repo.filterRef?.replace(/^refs\/(heads|remotes)\//, "")) || "Commit history"; Layout.maximumWidth: 145; font { pixelSize: 16; weight: Font.DemiBold } }
         LabelText { text: timeline.count + (Store.repo.more ? "+" : ""); color: T.sub; Layout.leftMargin: 5 }
         ActionButton {
             visible: !!Store.repo.more
-            text: "Load earlier"
+            text: "Earlier"
             quiet: true
             onClicked: Store.request("more")
         }
+        ActionButton { visible: !!Store.repo.offset; text: "Newer"; quiet: true; onClicked: Store.request("newer") }
         Item { Layout.fillWidth: true }
         ActionButton { symbol: "minus"; tip: "Zoom out"; quiet: true; onClicked: timeline.scaleTo(timeline.zoom / 1.25, plot.width / 2) }
         ActionButton {
@@ -144,15 +145,19 @@ Panel {
         ActionButton {
             text: "HEAD"
             symbol: "target"
-            enabled: timeline.dataSet.headIndex >= 0
-            onClicked: { Store.pick(timeline.dataSet.headIndex); timeline.focusOn(timeline.dataSet.headIndex) }
+            enabled: !!Store.repo.head
+            onClicked: {
+                if (timeline.dataSet.headIndex < 0) Store.request("atHead")
+                else { Store.pick(timeline.dataSet.headIndex); timeline.focusOn(timeline.dataSet.headIndex) }
+            }
         }
     }
     Rule { anchors { top: toolbar.bottom; topMargin: 10; left: parent.left; right: parent.right } }
     Canvas {
         id: plot
+        objectName: "graphPlot"
         anchors { left: parent.left; right: parent.right; top: toolbar.bottom; bottom: parent.bottom
-                  margins: 2; topMargin: 12; bottomMargin: 10 }
+                  margins: 2; topMargin: 12; bottomMargin: mini.visible ? 39 : 10 }
         onWidthChanged: {
             if (timeline.xAt(Store.selected) > width - 84) {
                 center.index = Store.selected
@@ -315,7 +320,7 @@ Panel {
             x: Math.min(parent.width-width-8, mouse.mouseX+10)
             y: mouse.mouseY + 18
             width: Math.min(360, implicitWidth)
-            text: node ? node.title + "\n" + node.author + "  ·  " + Store.date(node.date)
+            text: node ? node.title + "\n" + ([node.author].concat(node.coauthors).join(", ")) + "  ·  " + Store.date(node.date)
                          + (node.refs.length ? "\n" + node.refs.join("   ") : "") : ""
             contentItem: LabelText { text: nodeTip.text; wrapMode: Text.WrapAnywhere; font.pixelSize: 12 }
             background: Rectangle { radius: 7; color: T.hover; border.color: T.line }
@@ -324,7 +329,46 @@ Panel {
             anchors.centerIn: parent
             visible: !timeline.count
             color: T.sub
-            text: "No commits yet. Stage a file in Changes to get started."
+            text: Store.repo.author ? "No matching authors in this window." : "No commits yet. Stage a file in Changes to get started."
+        }
+    }
+    Item {
+        id: mini
+        visible: timeline.count > 15
+        anchors { left: plot.left; right: plot.right; bottom: parent.bottom; bottomMargin: 13; leftMargin: 10; rightMargin: 10 }
+        height: 24
+        Canvas {
+            id: miniMap
+            anchors.fill: parent
+            onWidthChanged: requestPaint()
+            onVisibleChanged: requestPaint()
+            Connections { target: timeline; function onDataSetChanged() { miniMap.requestPaint() } }
+            Connections { target: T; function onLightChanged() { miniMap.requestPaint() } }
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.reset()
+                const graph = timeline.dataSet
+                const palette = [0,1,2,3,4,5].map(i => T.lane(i))
+                for (let i=0; i<timeline.count; i++) {
+                    const node = graph.nodes[i]
+                    ctx.fillStyle = palette[node.color]
+                    ctx.fillRect(i*width/timeline.count, (node.lane+0.5)*(height-4)/graph.lanes, 2,4)
+                }
+            }
+        }
+        Rectangle {
+            x: timeline.scrollX / timeline.strip * mini.width
+            width: Math.min(mini.width, Math.max(3,plot.width/timeline.strip * mini.width))
+            height: mini.height
+            radius: 3
+            color: T.alpha(T.accent,0.16)
+            border.color: T.accent
+        }
+        MouseArea {
+            anchors.fill: parent
+            function seek(x) { timeline.scrollX = timeline.clampX(x/width * timeline.strip - plot.width/2) }
+            onPressed: m => seek(m.x)
+            onPositionChanged: m => { if (pressed) seek(m.x) }
         }
     }
     ScrollBar {

@@ -7,7 +7,7 @@ Rectangle {
     id: side
     color: T.rail
     property bool compact: width < 135
-    property var pages: ["Workspace","Overview","History","Changes","Branches","Merge Studio"]
+    property var pages: ["Workspace","Overview","History","Changes","Branches","Merge Studio","Contributors"]
     Rule { height: parent.height; anchors.right: parent.right }
     ColumnLayout {
         anchors { fill: parent; margins: side.compact ? 9 : 15; topMargin: 20 }
@@ -103,7 +103,7 @@ Rectangle {
                     RowLayout {
                         anchors { fill: parent; leftMargin: 13; rightMargin: 9 }
                         spacing: 12
-                        Glyph { name: ["folder","overview","history","changes","branch","merge"][index] }
+                        Glyph { name: ["folder","overview","history","changes","branch","merge","people"][index] }
                         LabelText {
                             visible: !side.compact
                             Layout.fillWidth: true
@@ -132,9 +132,9 @@ Rectangle {
                 }
             }
         }
-        Rule { visible: !side.compact; Layout.fillWidth: true; Layout.topMargin: 16 }
+        Rule { visible: !side.compact && side.height > 650; Layout.fillWidth: true; Layout.topMargin: 16 }
         LabelText {
-            visible: !side.compact
+            visible: !side.compact && side.height > 650
             text: "LOCAL BRANCHES"
             font { pixelSize: 10; letterSpacing: 1.2; weight: Font.Bold }
             color: T.sub
@@ -146,7 +146,7 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            model: side.compact ? [] : Store.local
+            model: side.compact || side.height <= 650 ? [] : Store.local
             ScrollBar.vertical: ScrollBar {}
             delegate: Rectangle {
                 required property var modelData

@@ -4,6 +4,7 @@ import os
 from .process import GitError, decode, run_git, check_config
 from pathlib import Path
 
+from .authors import TRAILERS, coauthors
 from .models import Commit, File, display
 
 
@@ -55,21 +56,25 @@ class Repository:
                                oid=decode(target or oid), title=display(subject)))
         return result
 
-    def history(self, head, refs, limit=4000):
+    def history(self, head, refs, limit=4000, branch="", offset=0):
         """Load a topological window. Include detached and out-of-window HEAD."""
-        fmt = "%H%x00%P%x00%an%x00%aI%x00%s"
+        fmt = "%H%x00%P%x00%aN%x00%aI%x00%s%x00" + TRAILERS
         def read(*args):
             raw = self.git("log", "--no-show-signature", "--date-order", "-z",
                            "--format=" + fmt, *args, "--")
             fields = raw.split(b"\x00")
-            return [Commit(decode(o), decode(p).split(), display(a), decode(d), display(t))
-                    for o, p, a, d, t in zip(*[iter(fields)] * 5)]
+            records = list(zip(*[iter(fields)] * 6))
+            groups = coauthors(self, [row[5] for row in records])
+            return [Commit(decode(o), decode(p).split(), display(a), decode(d), display(t),
+                           coauthors=[person for person, _ in group])
+                    for (o, p, a, d, t, _), group in zip(records, groups)]
 
-        items = read(f"--max-count={limit + 1}", "--branches", "--tags", "--remotes", *(["HEAD"] if head else []))
+        tips = [branch] if branch else ["--branches", "--tags", "--remotes"] + (["HEAD"] if head else [])
+        items = read(f"--max-count={limit + 1}", f"--skip={offset}", *tips)
         more = len(items) > limit
         items = items[:limit]
         by_id = {c.oid: c for c in items}
-        if head and head not in by_id:
+        if head and head not in by_id and not branch and not offset:
             pinned = read("-1", "HEAD")[0]
             items.append(pinned)
             by_id[head] = pinned

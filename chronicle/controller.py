@@ -1,9 +1,10 @@
 """Single-owner session, shared by both Qt hosts."""
 
+from dataclasses import replace
 from pathlib import Path
 from threading import Event
 
-from . import operations, merge
+from . import operations, merge, authors
 from .process import check_config, public_error
 
 from .diff import rows, editable, selected_patch
@@ -16,6 +17,11 @@ class Session:
         self.cancel = Event()
         self.repo = None
         self.limit = 4000
+        self.offset = 0
+        self.filter_ref = ""
+        self.author = ""
+        self.comparison = ""
+        self.diff_commit = None
         self.selected = ""
         self.files = []
         self.changes = []
@@ -45,9 +51,27 @@ class Session:
                 response = dict(view=view, index=value)
             elif op == "refresh":
                 response = self.refresh()
-            elif op == "more":
-                self.limit += 4000
-                response = self.refresh()
+            elif op == "contributors":
+                response = dict(people=authors.aggregate(self.repo, self.cancel))
+            elif op == "compare":
+                if value and value not in self.by_id:
+                    raise GitError("Select a visible comparison base.")
+                self.comparison = value
+                response = self.details(self.selected)
+            elif op in ("more", "newer", "filter", "atHead"):
+                if op == "more":
+                    if self.limit < 8000:
+                        self.limit = 8000
+                    else:
+                        self.offset += 4000
+                elif op == "newer":
+                    self.offset = max(0, self.offset - 4000)
+                else:
+                    self.offset, self.limit = 0, 4000
+                    self.filter_ref = value["ref"] if op == "filter" else ""
+                    self.author = value["author"] if op == "filter" else ""
+                self.comparison = ""
+                response = self.refresh(follow=op == "atHead")
             elif op == "select":
                 response = self.details(value)
             elif op in ("diff", "working"):
@@ -92,18 +116,28 @@ class Session:
     def refresh(self, follow=False):
         repo = self.repo
         self.head, self.branch, self.refs = repo.head(), repo.branch(), repo.refs()
-        commits, more = repo.history(self.head, self.refs, self.limit)
+        valid = {"refs/" + r["kind"] + "/" + r["name"] for r in self.refs}
+        if follow or self.filter_ref not in valid:
+            self.filter_ref = ""
+        if follow:
+            self.author, self.offset = "", 0
+        commits, more = repo.history(self.head, self.refs, self.limit, self.filter_ref, self.offset)
+        if self.author:
+            commits = [c for c in commits if self.author == c.author or self.author in c.coauthors]
         self.by_id = {c.oid: c for c in commits}
         self.previewed = None
         self.conflict = None
         self.index_state = repo.staged_state()
         self.changes = repo.changes()
         if follow or self.selected not in self.by_id:
-            self.selected = self.head or (commits[-1].oid if commits else "")
+            self.selected = self.head if self.head in self.by_id else (commits[-1].oid if commits else "")
+        if self.comparison not in self.by_id:
+            self.comparison = ""
         graph = layout(commits, self.head)
         self.urls = operations.remotes(repo)
         self.stash_list = operations.stashes(repo)
-        result = dict(remotes=list(self.urls), stashes=self.stash_list,
+        result = dict(filterRef=self.filter_ref, author=self.author, offset=self.offset,
+                      remotes=list(self.urls), stashes=self.stash_list,
                       operation=operations.operation(repo),
                       **operations.tracking(repo, self.branch, self.refs),
                       path=str(repo.root), name=repo.root.name or "/", head=self.head,
@@ -119,15 +153,18 @@ class Session:
     def details(self, oid):
         if oid not in self.by_id:
             raise GitError("Commit outside the loaded history. Load earlier commits first.")
-        files, body = self.repo.details(self.by_id[oid])
+        self.diff_commit = self.by_id[oid]
+        if self.comparison and self.comparison != oid:
+            self.diff_commit = replace(self.diff_commit, parents=[self.comparison])
+        files, body = self.repo.details(self.diff_commit)
         self.selected, self.files = oid, files
         preview = self.preview(0) if files else dict(patch=[], fileIndex=-1)
-        return dict(selected=oid, files=[f.view() for f in files], body=body, **preview)
+        return dict(comparison=self.comparison, selected=oid, files=[f.view() for f in files], body=body, **preview)
 
     def preview(self, index, working=False):
         files = self.changes if working else self.files
         entry = files[index]
-        patch = self.repo.patch(entry, self.by_id.get(self.selected))
+        patch = self.repo.patch(entry, self.diff_commit)
         can_edit = working and editable(entry, patch)
         if working:
             self.previewed = (entry, patch) if can_edit else None

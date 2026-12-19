@@ -25,6 +25,8 @@ QtObject {
     property var recent: []
     property var projects: ({})
     property var drafts: ({})
+    property string comparison
+    property var people: []
     property var stashes: []
     property var remotes: []
     property string operation: repo.operation || ""
@@ -50,6 +52,7 @@ QtObject {
 
     function go(name) {
         if (name === page) return
+        if (name === "Contributors") request("contributors")
         if (name === "Workspace") survey()
         previous = page
         page = name
@@ -89,6 +92,7 @@ QtObject {
         busy = false
         if (data.error) { notice(data.error, true); return }
         let op = data.op
+        if (op === "contributors") { people = data.people; return }
         if (op === "conflict") { conflict = data; return }
         if (op === "survey") { projects = data.projects; return }
         if (op === "working") {
@@ -104,13 +108,14 @@ QtObject {
         }
         if (data.graph) {
             let opening = ["open", "init", "clone"].includes(op)
+            if (opening) people = []
             if (opening && repo.path) drafts[repo.path] = draft
             conflict = {}
             stashes = data.stashes
             remotes = data.remotes
             let prev = changes[workIndex]
             repo = {name:data.name, path:data.path, branch:data.branch, head:data.head, more:data.more,
-                    upstream:data.upstream, ahead:data.ahead, behind:data.behind, operation:data.operation}
+                    upstream:data.upstream, ahead:data.ahead, behind:data.behind, operation:data.operation, filterRef:data.filterRef, author:data.author, offset:data.offset}
             graph = data.graph
             refs = data.refs
             changes = data.changes
@@ -141,13 +146,14 @@ QtObject {
                 request("working", Math.max(0, index))
             }
         }
+        comparison = data.comparison || ""
         selected = graph.nodes.findIndex(c => c.oid === data.selected)
         files = data.files
         body = data.body
         patch = data.patch
         fileIndex = data.fileIndex
         showDetails++
-        if (["open", "clone", "init", "switch", "commit", "more", "pull", "merge", "finish"].includes(op))
+        if (["open", "clone", "init", "switch", "commit", "more", "newer", "atHead", "filter", "pull", "merge", "finish"].includes(op))
             locate(selected)
     }
     function date(text) {
