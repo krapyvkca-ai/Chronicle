@@ -113,8 +113,15 @@ The Python modules in `chronicle/` split Git execution, graph layout, patch pars
 - Explore hunk staging and clearer conflict previews.
 - Evaluate portable Linux packaging with bundled runtimes.
 
-## Credits and license
+## Authors & Contributors
+
+| Contributor | Role |
+| --- | --- |
+| **Κράπυβα** ([@krapyvkca-ai](https://github.com/krapyvkca-ai)) | Founder, Project Lead & Lead Designer |
+| [**OpenAI Codex**](https://github.com/codex) | AI Developer & Software Engineering |
 
 Chronicle was built with AI-assisted development, including implementation, automated testing and visual review. Contributions and reproducible bug reports are welcome. Please redact sensitive paths and repository content from reports.
+
+## License
 
 Released under the [MIT License](LICENSE).
