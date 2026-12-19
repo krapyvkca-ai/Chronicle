@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+ <defs><linearGradient id="orbit" x1="0" y1="0" x2=".8" y2="1">
+ <stop stop-color="#D9CDFF"/><stop offset="1" stop-color="#9774ED"/></linearGradient></defs>
+ <path d="M49 13a25 25 0 1 0 0 38" stroke="url(#orbit)" stroke-width="7" stroke-linecap="round"/>
+ <path d="M37 19a13.6 13.6 0 1 0 0 26" stroke="#B4A0F5" stroke-width="5.8" stroke-linecap="round"/>
+ <path d="M32 32h21" stroke="#B4A0F5" stroke-width="5" stroke-linecap="round"/>
+ <circle cx="53" cy="32" r="6.4" fill="#83D9C0"/>
+</svg>

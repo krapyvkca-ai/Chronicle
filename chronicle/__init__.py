@@ -1,0 +1,3 @@
+"""Chronicle desktop Git client."""
+
+VERSION = "0.1.0-prealpha"

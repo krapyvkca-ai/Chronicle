@@ -1,0 +1,93 @@
+"""Single-owner session, shared by both Qt hosts."""
+
+from pathlib import Path
+
+from .diff import rows
+from .git import GitError, Repository
+from .graph import layout
+
+
+class Session:
+    def __init__(self):
+        self.repo = None
+        self.limit = 4000
+        self.selected = ""
+        self.files = []
+        self.changes = []
+        self.head = ""
+
+    def handle(self, request):
+        op = request["op"]
+        value = request.get("value")
+        try:
+            if op in ("open", "init"):
+                fresh = Session()
+                fresh.repo = Repository(Path(value).expanduser(), op == "init")
+                response = fresh.refresh()
+                self.__dict__.update(fresh.__dict__)
+            elif not self.repo:
+                raise GitError("Open a repository first.")
+            elif op == "refresh":
+                response = self.refresh()
+            elif op == "more":
+                self.limit += 4000
+                response = self.refresh()
+            elif op == "select":
+                response = self.details(value)
+            elif op in ("diff", "working"):
+                response = self.preview(value, op == "working")
+            elif op in ("stage", "commit", "create", "switch"):
+                if self.repo.head() != self.head or self.repo.branch() != self.branch:
+                    raise GitError("HEAD changed outside Chronicle. Refresh before continuing.")
+                if op != "create" and self.repo.staged_state() != self.index_state:
+                    raise GitError("The index changed outside Chronicle. Refresh and review staged files.")
+                if op == "stage":
+                    self.repo.stage(self.changes[value])
+                elif op == "switch":
+                    if not any(r["name"] == value and r["kind"] == "heads" for r in self.refs):
+                        raise GitError("Choose a local branch.")
+                    self.repo.switch(value)
+                elif op == "create":
+                    self.repo.create(value)
+                else:
+                    self.repo.commit(value)
+                response = self.refresh(follow=op in ("commit", "switch"))
+            else:
+                raise GitError("Unknown command.")
+            return dict(op=op, **response)
+        except (GitError, OSError, ValueError, IndexError, KeyError) as error:
+            return dict(op=op, error=str(error))
+
+    def refresh(self, follow=False):
+        repo = self.repo
+        self.head, self.branch, self.refs = repo.head(), repo.branch(), repo.refs()
+        commits, more = repo.history(self.head, self.refs, self.limit)
+        self.by_id = {c.oid: c for c in commits}
+        self.index_state = repo.staged_state()
+        self.changes = repo.changes()
+        if follow or self.selected not in self.by_id:
+            self.selected = self.head or (commits[-1].oid if commits else "")
+        graph = layout(commits, self.head)
+        result = dict(path=str(repo.root), name=repo.root.name or "/", head=self.head,
+                      branch=self.branch, refs=self.refs, graph=graph, more=more,
+                      changes=[f.view() for f in self.changes])
+        if self.selected:
+            result.update(self.details(self.selected))
+        else:
+            self.files = []
+            result.update(selected="", files=[], body="", patch=[], fileIndex=-1)
+        return result
+
+    def details(self, oid):
+        if oid not in self.by_id:
+            raise GitError("Commit outside the loaded history. Load earlier commits first.")
+        files, body = self.repo.details(self.by_id[oid])
+        self.selected, self.files = oid, files
+        preview = self.preview(0) if files else dict(patch=[], fileIndex=-1)
+        return dict(selected=oid, files=[f.view() for f in files], body=body, **preview)
+
+    def preview(self, index, working=False):
+        files = self.changes if working else self.files
+        entry = files[index]
+        patch = self.repo.patch(entry, self.by_id.get(self.selected))
+        return dict(fileIndex=index, patch=rows(patch))

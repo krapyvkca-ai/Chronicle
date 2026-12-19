@@ -1,0 +1,118 @@
+// Exercise the actual QML scene in a private settings directory.
+#include <QQmlExpression>
+#include <QTimer>
+#include <QtTest/QTest>
+
+void capture(QQuickWindow *window) {
+    auto timer = new QTimer(window);
+    QObject::connect(timer, &QTimer::timeout, window, [window, step=0]() mutable {
+        auto run = [window](QString expression) {
+            QQmlExpression script(qmlContext(window), window, expression);
+            QVariant result = script.evaluate();
+            if (script.hasError()) qFatal("%s", qPrintable(script.error().toString()));
+            return result;
+        };
+        auto save = [window](QString name) {
+            if (!window->grabWindow().save("build/" + name + ".png"))
+                qFatal("Failed to capture window");
+        };
+        if (run("Store.busy").toBool()) return;
+        switch (step++) {
+        case 0:
+            save("welcome");
+            run("Store.request('open', Qt.application.arguments[2])");
+            break;
+        case 1:
+            if (run("Store.graph.nodes.length").toInt() != 8) qFatal("Unexpected history");
+            save("overview");
+            run("Store.go('History')");
+            break;
+        case 2:
+            save("history");
+            run("Store.go('Changes')");
+            break;
+        case 3:
+            if (!run("Store.workingPatch.length").toInt()) qFatal("No working patch");
+            save("changes");
+            run("Store.go('Settings')");
+            break;
+        case 4:
+            save("settings");
+            run("Store.go('Branches')");
+            break;
+        case 5:
+            save("branches");
+            window->resize(960,640);
+            run("Store.go('Overview')");
+            break;
+        case 6:
+            save("small");
+            window->resize(1920,1200);
+            run("T.scale=1.25; T.light=true; Store.go('History')");
+            break;
+        case 7:
+            save("large");
+            run("T.light=false; T.scale=1; Store.go('Changes'); Store.newBranch()");
+            window->resize(1280,800);
+            break;
+        case 8:
+            save("dialog");
+            run("modal.close()");
+            QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(538, 180));
+            break;
+        case 9:
+            if (run("Store.staged").toInt() != 2) qFatal("Stage button failed");
+            run("Store.toggleFile(Store.changes.findIndex(f => f.path === 'keys.py'))");
+            break;
+        case 10:
+            if (run("Store.staged").toInt() != 1) qFatal("Unstage failed");
+            run("Store.draft = 'Document the map'");
+            break;
+        case 11:
+            QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(390, 745));
+            if (!run("modal.visible && modal.op==='commit'").toBool()) qFatal("No commit confirmation");
+            run("modal.submit()");
+            break;
+        case 12:
+            if (!run("Store.current.title === 'Document the map' && !Store.draft").toBool())
+                qFatal("Commit failed");
+            run("Store.newBranch(); branchName.text='review'; modal.submit()");
+            break;
+        case 13:
+            if (!run("Store.local.some(b => b.name==='review')").toBool()) qFatal("Branch failed");
+            run("Store.request('switch','review')");
+            break;
+        case 14:
+            if (run("Store.repo.branch").toString() != "review") qFatal("Switch failed");
+            run("Store.go('History')");
+            break;
+        case 15:
+            QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(1136,102));
+            break;
+        case 16:
+            save("fit");
+            QTest::mouseClick(window, Qt::LeftButton, {}, QPoint(534, 325));
+            break;
+        case 17:
+            if (run("Store.selected").toInt() != 2) qFatal("Node selection failed");
+            save("selection");
+            run("Store.request('open', Qt.application.arguments[3])");
+            break;
+        case 18: {
+            auto timeline = window->findChild<QObject *>("timeline");
+            if (!timeline || !run("Store.repo.more && Store.graph.nodes.length===4000").toBool())
+                qFatal("Unexpected history window");
+            if (timeline->property("scrollX").toReal() < 300000) qFatal("HEAD outside viewport");
+            save("long");
+            run("Store.request('more')");
+            break;
+        }
+        case 19:
+            if (!run("!Store.repo.more && Store.graph.nodes.length===4100").toBool())
+                qFatal("History paging failed");
+            window->close();
+            QCoreApplication::quit();
+        }
+    });
+    timer->start(550);
+}
