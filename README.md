@@ -2,34 +2,42 @@
 
 # Chronicle
 
-**0.1.0-prealpha · Genesis** &nbsp; | &nbsp; Linux · Qt Quick · MIT
+**0.2.0-prealpha · Foundation** &nbsp; | &nbsp; Linux · Qt Quick · MIT
 
 *Every commit tells a story. Chronicle brings it to life.*
 
-Chronicle is a desktop client for local Git worktrees. Follow a project from left to right, pick a commit on the graph, and read its patch without leaving the timeline.
+Chronicle is a Linux desktop Git client with a horizontal timeline. Follow a branch from left to right, compare two points in its history and stage just the lines you want in the next commit.
+
+[Foundation release notes](docs/RELEASE.md) · [Architecture](docs/ARCHITECTURE.md) · [Benchmarks](docs/PERFORMANCE.md)
 
 ![A fork and merge on the horizontal timeline, with the selected commit and its diff below](docs/screenshots/history.png)
 
 ## What you can do
 
-- Open a working tree or initialize a repository in an existing directory.
-- Explore connected and unrelated histories. Follow first parents, forks, merges, local branches, remote-tracking refs, tags and detached HEAD.
-- Select a commit to inspect its author, timestamp, full object ID, message, parents and per-file statistics. Drag the dividers to resize the graph and inspector.
-- Compare the index with HEAD and the working tree with the index. Stage or unstage entire files and commit the staged snapshot.
-- Create local branches at HEAD and switch with confirmation. Git can refuse a switch if it would overwrite local edits.
-- Choose a light or dark theme, turn motion off, adjust interface scale and reopen recent repositories.
+- **Workspace** · Open, initialize or clone a repository. Pin favorites, group projects and search names and paths. See the active branch, changed files, last commit and upstream divergence.
+- **History** · Follow parent links, forks and merges. Pan the minimap, filter by branch, search commit messages, names, dates or hashes and inspect tags and detached HEAD. Select a base, click **Compare** and select another node to view the difference.
+- **Changes** · Review staged, unstaged and untracked files. Search unified and side-by-side diffs with line numbers and basic syntax highlighting. Stage files, hunks or individual lines, then review the message and commit the index.
+- **Branches** · Create, switch, rename, merge or delete merged branches. Add lightweight tags and remotes, fetch, pull by fast-forward or push the current branch. Stash changes including untracked files, apply a stash or pop it.
+- **Merge Studio** · Compare Base, Local and Incoming. Choose a side per conflict block or edit the result by hand. Save and stage each resolution before finishing the merge.
+- **Time Machine** · Open the clock in History to browse the selected tree without switching branches. Compare a file with the worktree, export a file or save a ZIP snapshot.
+- **Contributors** · Explore local, mailmap-aware activity by month and filter the timeline by contributor. Co-authorship comes from explicit Co-authored-by trailers.
+- **Settings** · Choose light or dark colors, adjust the interface scale and turn off motion. Chronicle remembers window dimensions and Workspace entries locally.
 
-| Welcome | Changes | Settings |
+| Workspace | Changes | Side by side |
 | --- | --- | --- |
-| [![Welcome](docs/screenshots/welcome.png)](docs/screenshots/welcome.png) | [![Changes](docs/screenshots/changes.png)](docs/screenshots/changes.png) | [![Settings](docs/screenshots/settings.png)](docs/screenshots/settings.png) |
+| [![Workspace](docs/screenshots/workspace.png)](docs/screenshots/workspace.png) | [![Changes](docs/screenshots/changes.png)](docs/screenshots/changes.png) | [![Split diff](docs/screenshots/split.png)](docs/screenshots/split.png) |
 
-The screenshots show Qt Quick rendering a disposable Git repository created by [the UI test](tests/fixture.py). Chronicle starts without any bundled project data.
+| Merge Studio | Time Machine | Contributors |
+| --- | --- | --- |
+| [![Merge Studio](docs/screenshots/merge.png)](docs/screenshots/merge.png) | [![Historical file](docs/screenshots/snapshot.png)](docs/screenshots/snapshot.png) | [![Contributors](docs/screenshots/contributors.png)](docs/screenshots/contributors.png) |
+
+The [welcome screen](docs/screenshots/welcome.png), [settings](docs/screenshots/settings.png) and screenshots above were captured in Qt Quick with [disposable Git repositories](tests/fixture.py). Chronicle ships without project data.
 
 ## Requirements
 
 - Linux with a graphical session. Qt supports Wayland and X11 through its platform plugins.
 - Python 3.10 or newer, with venv and pip for the isolated install.
-- Git CLI 2.31 or newer on PATH. Configure your usual Git author identity before committing.
+- A recent Git CLI on PATH. Foundation was tested with Git 2.56.1. Configure your usual Git author identity before committing.
 - PySide6 Essentials 6.10 or newer in the 6.x series for the Python entry point. The wheel and Qt platform plugins need compatible system libraries.
 - The default window is 1280 × 800. The compact layout starts below 1020 logical pixels.
 
@@ -62,10 +70,10 @@ With the system Qt build tools, including moc and rcc, run the following from th
 
 ```sh
 python3 scripts/bundle.py
-./dist/Chronicle-0.1.0-prealpha-linux-$(uname -m)
+./dist/Chronicle-0.2.0-prealpha-linux-$(uname -m)
 ```
 
-The executable embeds the QML, icons and Python source. It dynamically uses compatible system Qt libraries and QML plugins, Python 3, Git and the target system's C library. Build on the target system if its runtime differs from the build machine. The executable can be moved outside the checkout. Do not strip it after packaging, as this can remove the embedded Python archive.
+The executable embeds the QML, icons and Python source. The x86_64 build was compiled with Qt 6.12.1. The ELF references Qt_6.12 and GLIBC_2.34 symbols. Use a compatible Linux runtime with libstdc++, libgcc, glibc, Qt 6.12 Core, Gui, OpenGL, Network, QML, Quick, Quick Controls 2, Quick Layouts, Qt Quick Dialogs, SVG support, platform plugins, Python 3.10+ and Git. This host works without PySide6. Build on the target system if its runtime differs from the build machine. The executable can be moved outside the checkout. Do not strip it after packaging, as this can remove the embedded Python archive.
 
 ## Controls
 
@@ -73,6 +81,10 @@ The executable embeds the QML, icons and Python source. It dynamically uses comp
 | --- | --- |
 | Open repository | Ctrl+O |
 | Refresh repository | Ctrl+R |
+| Workspace | Ctrl+K |
+| Overview, History, Changes | Ctrl+1, Ctrl+2, Ctrl+3 |
+| Find in loaded history | Ctrl+L in History, then Enter |
+| Find in diff | Ctrl+F |
 | Open settings | Ctrl+, |
 | Pan timeline | Wheel, horizontal touchpad scroll or drag |
 | Move across lanes | Shift+wheel or drag vertically |
@@ -80,20 +92,28 @@ The executable embeds the QML, icons and Python source. It dynamically uses comp
 | Reset zoom | Click the zoom percentage |
 | Fit loaded history | Click the four-corner icon |
 | Jump to the checked-out commit | Click HEAD |
-| Inspect a branch tip | Click the branch in the sidebar |
-| Stage or unstage | Click + or − beside a file in Changes |
+| Browse the selected tree | Click the clock in History |
+| Stage or unstage | Click + or − beside a file, hunk or line in the unified Changes view |
 
 ## Safety and pre-alpha limits
 
-Use repositories you trust and keep backups. Git can run repository hooks and configured filters during ordinary local operations. A failed hook or a missing author identity can prevent a commit. Chronicle displays Git's error and leaves the draft available.
+Use trusted repositories and keep backups. **Chronicle disables Git hooks**, including commit and push hooks. If your project requires them, use its approved workflow. Chronicle disables external diff and text conversion and rejects some repository-specific executable settings. Git and system configuration remain trusted. Avoid concurrent writers and refresh after external edits.
 
-- This release targets local worktrees. It has no fetch, push, force operations, destructive reset or history rewriting commands. Bare repositories and interactive credential or signing prompts are unsupported.
-- The graph starts with 4,000 commits and additionally pins HEAD if needed. **Load earlier** extends the window by 4,000. Links outside the window are omitted until their parents load. Git date order respects ancestry even when clocks disagree. Very dense graphs hide labels at low zoom.
-- Merge patches use the first parent. Renames appear as a deletion and an addition. Stage both sides to record a complete rename. Staging is file-wide. There is no conflict editor or hunk selection.
-- Working tree totals use Git's tracked-file statistics. An untracked file gets a preview when selected. Binary changes have no line counts. Text previews show at most 12,000 rows from the first 2 MB and limit individual lines to 4,096 characters. Untracked previews are limited to 8 MB. Git can still use significant memory when producing large patches.
-- Git runs serially in the background with a 120-second timeout per command. Refresh after external edits. Avoid simultaneous writes from other clients. The index and HEAD checks cannot exclude every concurrent change.
-- Qt stores preferences and up to eight recent paths locally. Clear recent paths in Settings. Interface scale is capped when needed to keep the minimum layout usable.
-- The Genesis validation environment supported the system Qt host with software rendering. PySide6 startup and interaction with a live Wayland compositor still need verification.
+### Repository operations
+
+- Workspace reads only saved or explicitly chosen locations. One worktree is active at a time. No home-directory scan or periodic remote fetch runs.
+- Use HTTPS without embedded credentials, SSH or an absolute local path. Configure your Git credential helper or SSH agent first. Terminal prompts are disabled. Clone requires an existing empty folder. Add a remote under **Branches → Remotes**.
+- Pull requires an upstream and a clean worktree. Push asks for confirmation, targets the same branch name and sets its upstream. Multiple destinations and custom fetch mappings have restrictions. Chronicle offers no force push, destructive reset, clean or history rewriting.
+- The activity bar identifies the running task. Fetch, Workspace inspection and contributor analysis support cancellation. Refresh to check state after an interruption. Finish non-merge operations such as rebases with Git outside Chronicle.
+- Merge Studio supports regular UTF-8 files with LF endings, standard markers, matching modes and three index stages up to 1 MB each. Use an external tool for binary, add/delete or unsupported conflicts. Save replaces the working file after confirmation. Aborting a merge may discard resolution edits.
+
+### Viewing and editing limits
+
+- The timeline opens with 4,000 commits and pins HEAD if needed. Load earlier to expand to 8,000, then move the window by 4,000. Search, comparison and author filtering use the loaded window. Hidden parents have no drawn edge. Merge diffs default to the first parent. Ctrl+R bypasses the last-window cache.
+- Contributor analysis processes reachable history on demand. Each distinct credited contact receives full credit. Merge commits add activity without a line delta. The timeline filter uses display names, which can coincide.
+- Partial staging requires a complete text modification with unchanged mode and supported line endings. Use file controls for other changes. Git detects recorded renames. Before staging, a move can appear as a deletion and an untracked file.
+- Tracked-file totals exclude untracked previews. Binary files have no line counts. Diff previews are capped at 2 MB, 12,000 rows and 4,096 characters per line. Untracked previews accept files up to 8 MB. Large patches still consume Git resources and temporary disk space.
+- Time Machine previews and compares regular files up to 1 MB. Exports require a new name outside the active repository. ZIP contents follow Git archive rules. In-place restoration is unavailable.
 
 ## Development
 
@@ -108,10 +128,10 @@ The Python modules in `chronicle/` split Git execution, graph layout, patch pars
 
 ## Roadmap
 
-- Verify PySide6 and native Wayland on more Linux distributions.
-- Add history search, keyboard navigation and incremental graph updates.
-- Explore hunk staging and clearer conflict previews.
-- Evaluate portable Linux packaging with bundled runtimes.
+- Validate the PySide6 entry point, interactive authentication and live Wayland on multiple distributions. The current GUI tests cover the native host with offscreen software rendering.
+- Extend search across history windows and measure complex merge-heavy histories.
+- Expand conflict support, keyboard accessibility and Git policy integration.
+- Evaluate Linux packages with bundled runtimes.
 
 ## Authors & Contributors
 

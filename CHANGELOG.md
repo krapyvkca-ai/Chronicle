@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.0-prealpha — Foundation
+
+### Added
+
+- Workspace search, pins, groups, status and explicit clone, fetch, fast-forward pull and push.
+- Upstream counts, safe branch deletion, rename, merge, tags and stash operations.
+- Hunk and line staging, split diffs, syntax highlighting, diff search and rename detection.
+- Merge Studio for supported three-stage conflicts and Time Machine for snapshots and exports.
+- Mailmapped contributor statistics with explicit co-authorship, timeline filtering, comparison, search and a minimap.
+
+### Changed
+
+- History uses bounded windows and reuses one unchanged layout. Explicit refresh bypasses this cache.
+- Git hooks and external diff programs are disabled. Some repository-local executable configuration is rejected.
+- Added cancellation for fetch and selected read operations. New safeguards check stale patch data and protect unsaved resolution drafts.
+
+See the [release notes](docs/RELEASE.md) for runtime and validation limits.
+
 ## 0.1.0-prealpha — Genesis
 
 Initial Linux pre-alpha.

@@ -11,10 +11,10 @@ Each row uses a separate real Git worktree made by fast-import under tests/work.
 
 | Commits | Nodes | Open ms | Reopen ms | Layout ms | Peak MiB | Open gap ms | Pan gap ms | Swaps in 2 s |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 100 | 100 | 43 | 53 | 0.4 | 134.5 | 27 | 17 | 225 |
-| 1000 | 1000 | 89 | 43 | 3.3 | 141.1 | 41 | 17 | 225 |
-| 10000 | 4000 | 196 | 71 | 12.1 | 159.0 | 84 | 17 | 199 |
-| 100000 | 4000 | 489 | 111 | 18.6 | 160.3 | 42 | 17 | 195 |
+| 100 | 100 | 62 | 50 | 0.5 | 134.7 | 29 | 17 | 229 |
+| 1000 | 1000 | 62 | 59 | 3.5 | 141.2 | 30 | 17 | 229 |
+| 10000 | 4000 | 140 | 99 | 12.9 | 159.8 | 44 | 17 | 209 |
+| 100000 | 4000 | 437 | 75 | 12.9 | 159.3 | 69 | 17 | 206 |
 
 Open and reopen are single wall-clock samples from dispatch to the first 16 ms timer tick observing a completed response in QML. They exclude application startup and final animation. Layout is the median of five Python runs over the loaded window. Peak sums RSS of the host, worker and sampled Git children every 10 ms, so shared pages can be counted twice and short-lived peaks missed. Gaps are the largest observed intervals between 16 ms timer ticks during opening or panning. Swaps count Qt frameSwapped signals during ten alternating seeks, including animation. They are not physical display FPS. There was no live compositor or hardware benchmark.
 
