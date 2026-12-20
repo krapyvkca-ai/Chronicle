@@ -22,7 +22,7 @@ ColumnLayout {
         ActionButton { symbol: "refresh"; text: "Recalculate"; onClicked: Store.request("contributors") }
     }
     LabelText {
-        text: "Totals include all credits. Merges count as activity only. Agent trailers are declarations, not identity verification."
+        text: "Totals include all credits. Merges count as activity only. Trailer identities are unverified."
         color: T.sub
         font.pixelSize: 13
         Layout.fillWidth: true
@@ -53,7 +53,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 5
                     LabelText { text: person.modelData.name + (person.modelData.codex ? "  ·  Codex trailer × " + person.modelData.codex : ""); font {pixelSize: 16; weight: Font.Bold} Layout.fillWidth: true }
-                    LabelText { text: person.modelData.commits + " commits    ·    " + person.modelData.coauthored + " co-authored"; Layout.fillWidth: true; color: T.sub; font.pixelSize: 13 }
+                    LabelText { text: person.modelData.commits + (person.modelData.commits === 1 ? " commit" : " commits") + "    ·    " + person.modelData.coauthored + " co-authored"; Layout.fillWidth: true; color: T.sub; font.pixelSize: 13 }
                     LabelText { text: person.modelData.first + "    →    " + person.modelData.last; color: T.sub; font.pixelSize: 12 }
                 }
                 Stats { files: [person.modelData] }

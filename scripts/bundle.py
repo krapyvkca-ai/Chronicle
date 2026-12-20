@@ -15,9 +15,9 @@ def pkg(*args):
     return subprocess.check_output(["pkg-config", *args], text=True).strip()
 
 
-def main():
+def main(revision=None):
     kit = Path(pkg("--variable=libexecdir", "Qt6Core"))
-    out = Path("dist") / f"Chronicle-0.2.0-prealpha-linux-{platform.machine()}"
+    out = Path("dist") / f"Chronicle-0.3.0-prealpha-linux-{platform.machine()}"
     out.parent.mkdir(exist_ok=True)
     Path("build").mkdir(exist_ok=True)
     xml = ET.Element("RCC")
@@ -37,6 +37,8 @@ def main():
             app.write(file)
         app.writestr("__main__.py", 'import runpy\nrunpy.run_module("chronicle.worker", run_name="__main__")\n')
         app.write("LICENSE")
+        if revision:
+            app.writestr("REVISION", revision + "\n")
     print(out)
 
 

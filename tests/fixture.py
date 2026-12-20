@@ -30,7 +30,7 @@ def fixture(conflict=False):
     commit(2, "Add map view", "map.py", "def draw(view):\n    return view.render()\n")
     git("tag", "v0.1")
     git("switch", "-c", "layers")
-    commit(3, "Group layers", "layers.py", "layers = {}\n")
+    commit(3, "Group layers\n\nCo-authored-by: Map Reviewer <review@example.invalid>", "layers.py", "layers = {}\n")
     git("switch", "main")
     commit(4, "Add shortcuts", "keys.py", 'shortcuts = {"M": "Map"}\n')
     git("switch", "layers")

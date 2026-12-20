@@ -1,45 +1,36 @@
 # Current state
 
-## Foundation baseline
+## Nexus candidate
 
-The published version reported by the maintainer is **0.2.0 Foundation Pre-Alpha**. The workspace version constants and release documentation confirm the 0.2.0-prealpha source baseline. Publication was not rechecked in preparing this handoff.
+This checkout contains **0.3.0-prealpha · Nexus** on `feature/nexus`, branched from the clean handoff 8c53f89. The older Foundation release source is c8beeec. No merge, push, tag or publication is part of this work. The physical checkout was under `~/Проекты/Chronicle/Chronicle` with `~/Chronicle` as a symlink. Recheck with `pwd -P` and Git on each machine.
 
-The active branch at handoff is `main`. Before the documentation commit, `main`, the local tracking ref `origin/main` and `feature/foundation` all pointed at `c8beeec96e3e749840f66562b9f353811585857b`. Use Git to find the current HEAD after the handoff commit. The reorganized checkout is under `~/Проекты/Chronicle/Chronicle`. Use the detected Git root if the checkout moves again.
+- [Release notes](../RELEASE.md) cover the new features. [Foundation](../FOUNDATION.md) records the prior release.
+- [Agent Hub](../AGENT_HUB.md) tracks explicitly launched processes. Locally Codex CLI 0.179.0 and OpenCode were detected. Claude Code was absent. The Codex JSON and Claude result decoders were tested with isolated fixtures. No live authenticated model calls were made.
+- [Settings](../SETTINGS.md) covers the desktop migration and opt-in remote access. [Motion](../MOTION.md) covers the finite startup clock and transitions.
+- [Known limits](../KNOWN_LIMITS.md) include concurrent writers, disabled Git hooks, supported conflict types, lack of external agent monitoring and renderer coverage.
 
-## Verified capabilities and limits
+## Checks
 
-- Workspace opens, initializes and clones repositories, tracks recent and pinned projects, groups entries and displays status and upstream divergence.
-- Branches supports switches, safe deletion of merged branches, rename, merge, lightweight tags, stash and remotes. Fetch is cancellable. Pull is fast-forward only and requires a clean worktree and upstream. Push targets the current branch name after confirmation.
-- History displays the horizontal DAG and minimap, ref labels, branch filters, parent navigation and commit comparison. Search covers the loaded window. Merge diffs default to the first parent. Filters and window boundaries can hide parents.
-- Changes shows staged, unstaged and untracked files, with unified and split diff, line numbers, search and basic highlighting. Partial staging requires a supported complete text patch. Binary and truncated previews have limited detail.
-- Merge Studio handles regular three-stage UTF-8 LF files up to 1 MB per version, with supported conflict markers and matching modes. Other conflicts require external tools. Time Machine browses historical data and exports files or ZIP archives to new destinations outside the repository. It has no in-place restore.
-- Contributors uses mailmap and explicit trailers, with local statistics and timeline filtering by display name. Distinct contacts can share a display name.
-- Git hooks are disabled, including policy hooks. Interactive terminal authentication is unavailable. Live hosting-provider authentication and hardware-backed rendering were outside the Foundation validation.
+Python 3.14.10, Git 2.56.1, Qt 6.12.1. 50 backend tests passed. Native offscreen tests exercised 43 steps, separate intro state and pixel checks and two preference launches. PySide6 Essentials 6.12.1 ran the concurrent CLI fixture scenario. The optional wheel installation in this checkout is confined to ignored build/pyside-check. The default system interpreter and .venv did not provide the bindings.
 
-## Checks and environment
-
-The handoff checks passed 39 Python tests and the 36-step native Qt scenario. The latter runs offscreen with software rendering and writes captures to `build/`. The tests use disposable repositories under `tests/work/`. The current environment reports CachyOS, a Wayland session, Python 3.14.10, Git 2.56.1 and Qt 6.12.1. System Python could not import PySide6. A Wayland session variable does not verify live GUI operation.
-
-| Commits | Open ms | Reopen ms | Layout ms | Peak MiB |
-| ---: | ---: | ---: | ---: | ---: |
-| 100 | 62 | 50 | 0.5 | 134.7 |
-| 1,000 | 62 | 59 | 3.5 | 141.2 |
-| 10,000 | 140 | 99 | 12.9 | 159.8 |
-| 100,000 | 437 | 75 | 12.9 | 159.3 |
-
-These are prior Foundation measurements with native offscreen rendering and synthetic linear histories. The two largest cases initially loaded 4,000 nodes. See [methodology and caveats](../PERFORMANCE.md).
+A native Wayland profile used Intel Arc Graphics MTL, OpenGL 4.6 and Mesa 26.3.2. Mesa warned about experimental Xe support. The idle interval had no swaps. See [measured results](../PERFORMANCE.md) for methodology, increased memory use and mixed open and reopen timings.
 
 ## Local commands
 
 ```sh
 ./run.sh
-./run.sh .                                 # Open this checkout in Chronicle
+./run.sh .
 python3 -m unittest discover -s tests -q
-./tests/capture.sh                          # Qt Test and offscreen captures
-./scripts/build-native.sh                   # build/chronicle
-./scripts/build-native.sh --test
+./tests/capture.sh
+PYTHONPATH=. python3 tests/pyside_ui.py               # with PySide6 installed
+PYTHONPATH=.:build/pyside-check python3 tests/pyside_ui.py
+./tests/profile.sh                                  # after capture.sh
+./tests/profile.sh --live                           # opens a Wayland test window
+./tests/record-intro.sh                             # requires ffmpeg with libx264
 PYTHONPATH=. python3 tests/benchmark.py
-python3 scripts/bundle.py                   # dist/Chronicle-0.2.0-prealpha-linux-<arch>
+./scripts/build-native.sh
+python3 scripts/bundle.py                           # local development ELF
+python3 scripts/package-release.py                  # clean HEAD only, dist/Nexus
 ```
 
-PySide6 uses `./scripts/setup.sh` and `.venv/bin/python main.py`. After moving a checkout, recreate the project environment if it has stale interpreter paths. The native host uses system Qt and a Python subprocess. A native build requires C++17, pkg-config and Qt development tools. The distributable ELF embeds application resources and still needs compatible Qt runtime libraries and plugins, Python and Git. Use [README](../../README.md) for dependency details.
+Use isolated repositories. Native tests require Qt Test and write to build and tests/work. The release script builds in a temporary extraction of git archive, checks the tar commit ID, embeds REVISION in the Python ZIP, compares the Python sources and checks SHA256SUMS. The generated release notes identify the exact local source commit. The ELF still requires compatible system Qt, Python and Git. See [README](../../README.md).

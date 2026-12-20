@@ -63,7 +63,7 @@ int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
     QCoreApplication::setOrganizationName("Chronicle");
     QCoreApplication::setApplicationName("Chronicle");
-    QCoreApplication::setApplicationVersion("0.2.0-prealpha");
+    QCoreApplication::setApplicationVersion("0.3.0-prealpha");
 #ifdef CHRONICLE_BUNDLE
     const QString root = ":";
     const QUrl scene("qrc:/qml/Main.qml");

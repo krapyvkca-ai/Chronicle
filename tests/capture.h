@@ -30,7 +30,7 @@ void capture(QQuickWindow *window) {
             break;
         case 1:
             if (run("Store.graph.nodes.length").toInt() != 8) qFatal("Unexpected history");
-            run("Store.go('Agent Hub')");
+            run("if (Hub.agents[0]?.path) Hub.link('codex',Store.repo.path); Store.go('Agent Hub')");
             QTest::qWait(280);
             save("hub-check");
             run("Store.go('Overview')");
@@ -40,6 +40,7 @@ void capture(QQuickWindow *window) {
             break;
         case 2:
             save("history");
+            save("indicator");
             run("Store.go('Changes')");
             break;
         case 3:

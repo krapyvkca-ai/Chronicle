@@ -79,7 +79,7 @@
 
 1. Audit on feature/nexus from clean 8c53f89 (main one commit ahead of origin/main). The old checkout path is a symlink. Foundation matches the handoff, including existing trailer parsing and display-name filters. Git 2.56.1, Python 3.14.10 and Qt 6.12.1 passed 39 tests and 36 native steps. No PySide6 or GPU device in the sandbox. Foundation open/reopen ms for 100, 1k, 10k and 100k linear commits were 49/51, 61/56, 123/92 and 359/56. Codex CLI 0.179.0 and OpenCode expose noninteractive modes. No Claude CLI on PATH. Scope is local, explicitly requested launches, no publication.
 
-2. Added an adapter registry and passive discovery with absolute overrides, global and individual disable controls. Missing and disabled CLI tests passed. See docs/AGENTS.md for the integration boundary.
+2. Added an adapter registry and passive discovery with absolute overrides, global and individual disable controls. Missing and disabled CLI tests passed. See docs/AGENT_HUB.md for the integration boundary.
 
 3. Implemented explicit CLI launch, event parsing, capped output, process group cleanup and concurrent session handling for both hosts. Four agent tests passed using isolated executable fixtures. Live authenticated calls have not been made.
 
@@ -94,3 +94,5 @@
 8. Repository intelligence now distinguishes contacts sharing a name and filters by primary or co-author role. Codex credit requires the project trailer. Agent Hub links to repository credits separately from session data. The graph omits contact keys. All 45 Python tests passed, including a misleading name and prose-only mentions.
 
 9. Passed 50 Python tests, native intro pixel and geometry checks, two settings launches, 43 UI steps and a PySide6 6.12.1 scenario with concurrent CLI fixtures. Added cancellable older-window search and regular add/add conflict support. The Wayland OpenGL run used Intel Arc MTL and logged Mesa's experimental Xe warning. See docs/PERFORMANCE.md for comparable timings, idle frames and RSS. PySide6 was isolated under build/pyside-check. Provider authentication and remote hosting remain untested.
+
+10. Updated both hosts and packaging to 0.3.0-prealpha following the checks. Repeated 50 backend tests, PySide6 and the native suite with no Qt diagnostics. Captured 12 Nexus screenshots and a 3.2 s controlled-time intro demonstration. Updated release notes, limits, architecture and handoff. Run scripts/package-release.py from clean HEAD to build and verify dist/Nexus from the committed archive. Preserve Genesis and Foundation. No publication, push or merge.

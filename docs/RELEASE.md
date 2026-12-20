@@ -1,36 +1,35 @@
-# Chronicle 0.2.0 — Foundation Pre-Alpha
+# Chronicle 0.3.0-prealpha · Nexus
 
-Foundation adds a project workspace, remote synchronization, selective staging, conflict editing and historical snapshots to Chronicle's horizontal timeline.
+**Connect your workflow.**
+
+Nexus connects the horizontal Git timeline to local coding agents. Start with a trusted worktree, open Agent Hub with Ctrl+J and link a repository. Review the CLI, directory and access mode before confirming each launch. Return to Changes to inspect the worktree yourself.
 
 ## Highlights
 
-- Search and group local projects, pin favorites and inspect upstream divergence without scanning the home directory.
-- Clone into an empty folder, add a remote, fetch, pull by fast-forward and push the current branch with confirmation.
-- Manage lightweight tags, rename branches, delete merged branches and work with stashes.
-- Review unified or split diffs, search changes and stage individual lines or hunks on supported text files.
-- Inspect three Git index stages in Merge Studio. Edit and stage a result, then explicitly finish or abort an active merge.
-- Browse snapshots without checkout, export a blob or ZIP, compare commits and inspect local author activity.
+- Run up to four managed tasks. Codex uses ephemeral JSON mode with a read-only sandbox by default. Workspace writes require a separate selection. Claude Code uses print and plan mode. OpenCode has discovery and path configuration only.
+- See task duration, bounded activity, responses, completion alerts and successful file changes reported by Codex. The global indicator opens Agent Hub. The last 20 summaries can be kept locally by opting in.
+- Follow explicit Codex co-author trailers separately from session results. Filter History by contact and role. Search older windows, or resolve a supported conflict where two branches added the same file.
+- Watch the original Chronicle mark rotate counterclockwise and the graph converge from both edges. Press Escape to skip. Settings includes preview, speed, Reduced Motion and a master switch.
+- Search eight preference categories, adjust the theme and density, configure Git and choose whether to allow periodic fetch for one specific origin. Foundation paths, pins, groups and appearance preferences migrate locally.
 
-## Release files
+## Linux x86_64
 
-Download the Linux executable, source archive and SHA256SUMS into the same directory. Run these commands there to verify both files against the manifest and launch the application.
+Place the executable, source archive and SHA256SUMS together.
 
 ```sh
 sha256sum --check SHA256SUMS
-chmod +x Chronicle-0.2.0-prealpha-linux-x86_64
-./Chronicle-0.2.0-prealpha-linux-x86_64
+chmod +x Chronicle-0.3.0-prealpha-linux-x86_64
+./Chronicle-0.3.0-prealpha-linux-x86_64
 ```
 
-For a local build, extract Chronicle-0.2.0-prealpha-source.tar.gz and follow the README in its top-level directory.
+The ELF embeds application code, QML and SVG assets. It needs compatible Qt 6.12 runtime libraries and plugins, glibc, libstdc++, Python 3.10+ and Git. Do not strip the executable. To run from source, extract the tarball and use `./run.sh`. Optional CLIs need separate installation and authentication.
 
-## Before trying it
+## Before testing
 
-Use a disposable checkout for initial evaluation and back up uncommitted work. Chronicle disables Git hooks. Projects relying on mandatory hooks, custom Git programs, interactive authentication or specialized merge workflows should use their established tooling. Existing recent paths are read by Workspace.
+Use disposable or backed-up repositories. Chronicle disables Git hooks, including policy hooks. Use the project's approved tools when hooks are required. Interactive Git terminal prompts are unavailable. Merge Studio handles matching regular UTF-8 LF files up to 1 MB per version. External edits can race checks. Avoid simultaneous writers.
 
-The x86_64 executable embeds the interface and Python code. It requires compatible Linux and Qt libraries, QML modules, platform plugins, Python 3 and Git. See [installation](../README.md#install-and-run) and [runtime details](../README.md#single-file-linux-build).
+The agent CLI may contact its provider, incur charges or use configured tools and hooks. Idle only reports local availability. Chronicle does not attach to unrelated sessions. Noninteractive approval waits and session-linked commits are unavailable. A trailer does not authenticate the author. Review `docs/AGENT_HUB.md` in the source archive for details.
 
-## Validation and remaining work
+## Validation
 
-The Python integration suite covers disposable worktrees and local bare remotes. Qt Test exercises the native launcher with software rendering. SSH denial and cancellation use a local stand-in transport. Real hosting providers, graphical credential prompts, live Wayland and the PySide6 entry point remain unverified in the build environment. [Performance measurements](PERFORMANCE.md) cover synthetic linear histories up to 100,000 commits.
-
-Next validation should cover signed workflows, complex multi-branch repositories, cross-distribution packaging, keyboard accessibility and conflicts beyond the supported UTF-8 subset. Publish artifacts only after owner review.
+50 Python tests, 43 native Qt interaction steps, additional intro and persistence checks, a PySide6 scenario and a Wayland OpenGL smoke run on Intel Arc MTL. Mesa warned about experimental Xe support. Agent lifecycle tests used local fixture processes. No authenticated model requests or live hosting-provider operations were tested. See docs/PERFORMANCE.md in the archive for the measured costs, including higher memory use and a slower 100,000-commit reopen in this run.

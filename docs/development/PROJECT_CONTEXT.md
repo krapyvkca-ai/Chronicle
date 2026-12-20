@@ -5,8 +5,8 @@ Chronicle is an MIT-licensed Linux desktop Git client. Its defining view is a ho
 ## Releases
 
 - **0.1.0 Genesis Pre-Alpha**, initial commit `cc26cc1`. Established the horizontal graph, history and diff inspection, local staging and commits, branch switching, light and dark themes, and two launchers.
-- **0.2.0 Foundation Pre-Alpha**, release source commit `c8beeec`. Expanded the Git engine and workspace, added selective staging, Merge Studio, Time Machine and Contributors, and measured bounded history performance. See [Foundation capabilities and limits](CURRENT_STATE.md).
-- **0.3.0 Nexus Pre-Alpha** is the planned next update. See [roadmap](ROADMAP.md).
+- **0.2.0 Foundation Pre-Alpha**, release source commit `c8beeec`. Expanded the Git engine and workspace, added selective staging, Merge Studio, Time Machine and Contributors, and measured bounded history performance. See [Foundation notes](../FOUNDATION.md).
+- **0.3.0 Nexus Pre-Alpha** is a local candidate with [agent sessions](../AGENT_HUB.md), [shared motion](../MOTION.md), [searchable settings](../SETTINGS.md) and role-aware history. See [release notes](../RELEASE.md).
 
 ## Stack and authorship
 

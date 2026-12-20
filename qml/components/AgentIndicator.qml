@@ -10,7 +10,7 @@ AbstractButton {
     property var agent: Hub.agents.find(a => a.path)
     property string status: current ? current.status : agent ? "Idle" : "Offline"
     property string caption: current ? current.name + " · " + current.repo :
-                            agent ? agent.name + (Store.repo.name ? " · " + Store.repo.name : "") : "Agents"
+                            agent ? agent.name + (Hub.links.some(l => l.path === Store.repo.path && l.key === agent.key) ? " · " + Store.repo.name : "") : "Agents"
     implicitWidth: Math.min(230, label.implicitWidth+92)
     implicitHeight: 34
     hoverEnabled: true
