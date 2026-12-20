@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<defs>
+ <linearGradient id="night" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#201932"/><stop offset=".52" stop-color="#101217"/><stop offset="1" stop-color="#122a29"/></linearGradient>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#b4a0f5" opacity=".18"/></pattern>
+</defs>
+<rect width="1280" height="640" fill="url(#night)"/><rect width="1280" height="640" fill="url(#grid)"/>
+<rect x="36" y="36" width="1208" height="568" rx="24" fill="none" stroke="#8274ad" stroke-opacity=".47"/>
+<g transform="translate(91 91) scale(.94)" fill="none">
+ <defs><linearGradient id="orbit" x1="0" y1="0" x2=".8" y2="1">
+ <stop stop-color="#D9CDFF"/><stop offset="1" stop-color="#9774ED"/></linearGradient></defs>
+ <path d="M49 13a25 25 0 1 0 0 38" stroke="url(#orbit)" stroke-width="7" stroke-linecap="round"/>
+ <path d="M37 19a13.6 13.6 0 1 0 0 26" stroke="#B4A0F5" stroke-width="5.8" stroke-linecap="round"/>
+ <path d="M32 32h21" stroke="#B4A0F5" stroke-width="5" stroke-linecap="round"/>
+ <circle cx="53" cy="32" r="6.4" fill="#83D9C0"/>
+</g>
+<g font-family="DejaVu Sans" fill="#f3efff">
+ <text x="172" y="131" font-weight="bold" font-size="29" letter-spacing="1">Chronicle</text>
+ <text x="85" y="355" font-size="145" font-weight="bold" letter-spacing="-7">Nexus</text>
+ <text x="101" y="414" font-size="23" letter-spacing="4" font-weight="bold" fill="#b4a0f5">0.3.0  /  PRE-ALPHA</text>
+ <text x="101" y="506" font-size="35" fill="#83d9c0">Connect your workflow.</text>
+</g>
+<g fill="none" stroke-width="5" stroke-linecap="round">
+ <path stroke="#b4a0f5" d="M593 311 H1161"/>
+ <path stroke="#83d9c0" d="M690 311 C759 311 727 429 810 429 H897 C982 429 957 311 1039 311"/>
+ <path stroke="#9c87e6" d="M857 311 C933 311 913 212 991 212 H1122"/>
+</g>
+<g fill="#171925" stroke-width="4">
+ <g stroke="#b4a0f5"><circle cx="593" cy="311" r="10"/><circle cx="690" cy="311" r="10"/><circle cx="857" cy="311" r="10"/><circle cx="1039" cy="311" r="10"/><circle cx="1161" cy="311" r="10"/></g>
+ <g stroke="#83d9c0"><circle cx="810" cy="429" r="10"/><circle cx="897" cy="429" r="10"/></g>
+ <g stroke="#9c87e6"><circle cx="991" cy="212" r="10"/><circle cx="1122" cy="212" r="10"/></g>
+</g>
+</svg>

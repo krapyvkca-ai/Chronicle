@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="236" height="42" viewBox="0 0 236 42">
+  <rect x="0.5" y="0.5" width="235" height="41" rx="10" fill="#b4a0f5" stroke="#d9cdff"/>
+  <path d="M21 12v12m-5-5 5 5 5-5m-12 8h14" fill="none" stroke="#181324" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="132" y="21" dominant-baseline="central" text-anchor="middle" fill="#181324" font-family="DejaVu Sans, sans-serif" font-size="14" font-weight="bold">Download latest release</text>
+</svg>

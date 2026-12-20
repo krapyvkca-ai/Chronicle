@@ -1,35 +1,56 @@
-# Chronicle 0.3.0-prealpha · Nexus
+# Chronicle 0.3.0 — Nexus Pre-Alpha
 
 **Connect your workflow.**
 
-Nexus connects the horizontal Git timeline to local coding agents. Start with a trusted worktree, open Agent Hub with Ctrl+J and link a repository. Review the CLI, directory and access mode before confirming each launch. Return to Changes to inspect the worktree yourself.
+Nexus brings local coding agents into Chronicle’s Linux Git workspace. Follow a task from its linked repository to the timeline, then review the worktree in Changes.
 
-## Highlights
+## Agent Hub
 
-- Run up to four managed tasks. Codex uses ephemeral JSON mode with a read-only sandbox by default. Workspace writes require a separate selection. Claude Code uses print and plan mode. OpenCode has discovery and path configuration only.
-- See task duration, bounded activity, responses, completion alerts and successful file changes reported by Codex. The global indicator opens Agent Hub. The last 20 summaries can be kept locally by opting in.
-- Follow explicit Codex co-author trailers separately from session results. Filter History by contact and role. Search older windows, or resolve a supported conflict where two branches added the same file.
-- Watch the original Chronicle mark rotate counterclockwise and the graph converge from both edges. Press Escape to skip. Settings includes preview, speed, Reduced Motion and a master switch.
-- Search eight preference categories, adjust the theme and density, configure Git and choose whether to allow periodic fetch for one specific origin. Foundation paths, pins, groups and appearance preferences migrate locally.
+Link a trusted repository and confirm the executable, directory and access mode for each task. Codex runs in ephemeral JSON mode with a read-only sandbox by default. Workspace writes require an explicit choice. Chronicle can follow up to four tasks, show their activity and output, and open Changes from a task. The activity indicator provides a shortcut to Agent Hub. Saving recent task summaries is optional.
 
-## Linux x86_64
+Claude Code has a Plan-mode launch adapter whose JSON result handling was tested with fixtures. OpenCode supports local discovery and path configuration. Live provider authentication and authenticated model calls were outside the test scope.
 
-Place the executable, source archive and SHA256SUMS together.
+## Nexus Intro
+
+The original Chronicle mark starts with its green dot at the top. It rotates counterclockwise, settles, and is joined by Git graph lines drawn inward from both edges. Press **Esc** to skip or replay the intro in **Settings → Motion**. The release includes a 3.2-second capture of the QML scene.
+
+## Motion System
+
+Short transitions connect pages, panels, menus and graph interactions. Adjust speed, use Reduced Motion, or disable motion in Settings.
+
+## Settings 2.0
+
+Search eight categories and adjust theme, accent, scale, text and density. Foundation preferences migrate locally. Periodic fetch starts disabled and requires consent for a specific worktree and origin.
+
+## Repository Intelligence
+
+Filter History by author or co-author using mailmap-aware contacts, search earlier history windows, and find commits with an explicit Codex co-author trailer. A trailer records declared credit and leaves identity unverified. Merge Studio can resolve supported text conflicts where both branches added the same file.
+
+## Performance
+
+In the software-rendered test with a linear history of 100,000 commits, opening took 322 ms, compared with 359 ms in Foundation. Reopening took 95 ms, compared with 56 ms. Sampled peak RSS rose from 163.7 to 175.0 MiB. The native Wayland profile on Intel Arc recorded zero frame swaps over three seconds at rest. See the benchmark methodology in `docs/PERFORMANCE.md` in the source archive.
+
+## Testing
+
+The candidate passed 50 Python tests, 43 native Qt steps, separate startup and settings migration checks, and a PySide6 scenario with concurrent local test CLIs. The native launcher also ran on Wayland with Intel Arc MTL and OpenGL 4.6. Mesa reported experimental Xe support. Git transport tests used local remotes and test transports.
+
+## Known limitations
+
+- Chronicle tracks sessions it launches. Interactive approval status and attribution of commits to a session are unavailable.
+- Agent and Git CLIs have separate permissions. An agent may contact its provider and incur charges. Chronicle’s Git operations disable hooks, including policy hooks. Interactive terminal authentication prompts are unavailable.
+- Merge Studio supports regular UTF-8 files with LF endings, matching modes and supported conflict markers. Each version is limited to 1 MB.
+- Benchmarks cover synthetic linear histories and one live graphics setup. Use disposable or backed-up worktrees for pre-alpha testing.
+
+## Download and verify
+
+Save the Linux x86_64 executable, source archive, intro video and `SHA256SUMS` together.
 
 ```sh
-sha256sum --check SHA256SUMS
+sha256sum -c SHA256SUMS
 chmod +x Chronicle-0.3.0-prealpha-linux-x86_64
 ./Chronicle-0.3.0-prealpha-linux-x86_64
 ```
 
-The ELF embeds application code, QML and SVG assets. It needs compatible Qt 6.12 runtime libraries and plugins, glibc, libstdc++, Python 3.10+ and Git. Do not strip the executable. To run from source, extract the tarball and use `./run.sh`. Optional CLIs need separate installation and authentication.
+The executable embeds Python and Qt Quick resources and needs compatible system Qt 6.12 libraries and plugins, glibc, libstdc++, Python 3.10+ and Git. Keep the executable intact. Source users can extract the archive and run `./run.sh`.
 
-## Before testing
-
-Use disposable or backed-up repositories. Chronicle disables Git hooks, including policy hooks. Use the project's approved tools when hooks are required. Interactive Git terminal prompts are unavailable. Merge Studio handles matching regular UTF-8 LF files up to 1 MB per version. External edits can race checks. Avoid simultaneous writers.
-
-The agent CLI may contact its provider, incur charges or use configured tools and hooks. Idle only reports local availability. Chronicle does not attach to unrelated sessions. Noninteractive approval waits and session-linked commits are unavailable. A trailer does not authenticate the author. Review `docs/AGENT_HUB.md` in the source archive for details.
-
-## Validation
-
-50 Python tests, 43 native Qt interaction steps, additional intro and persistence checks, a PySide6 scenario and a Wayland OpenGL smoke run on Intel Arc MTL. Mesa warned about experimental Xe support. Agent lifecycle tests used local fixture processes. No authenticated model requests or live hosting-provider operations were tested. See docs/PERFORMANCE.md in the archive for the measured costs, including higher memory use and a slower 100,000-commit reopen in this run.
+Build and source revision: `4583022d94e0db4fc0468a609581a5b085cb8b0c`.

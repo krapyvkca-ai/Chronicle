@@ -1,161 +1,108 @@
-<p align="center"><img src="assets/chronicle.svg" width="88" alt="Chronicle logo"></p>
+<p align="center"><img src="assets/chronicle.svg" width="88" height="88" alt="Chronicle logo"></p>
 
-# Chronicle
+<h1 align="center">Chronicle</h1>
+<p align="center"><strong>Connect your workflow.</strong></p>
+<p align="center">
+  <img src="https://img.shields.io/badge/version-0.3.0%20Nexus-6848c2?style=flat-square" alt="Source version 0.3.0 Nexus">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-137956?style=flat-square" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/platform-Linux-252733?style=flat-square" alt="Linux">
+  <img src="https://img.shields.io/badge/stage-Pre--Alpha-6848c2?style=flat-square" alt="Pre-Alpha">
+</p>
+<p align="center"><a href="https://github.com/krapyvkca-ai/Chronicle/releases"><img src="docs/media/download.svg" alt="Download latest release"></a></p>
 
-**0.3.0-prealpha · Nexus** &nbsp; | &nbsp; Linux · Qt Quick · MIT
+**Chronicle is an open-source Git client for Linux.** Follow forks and merges on a left-to-right timeline, inspect and stage changes, and run supported local coding agents in the same workspace.
 
-*Every commit tells a story. Chronicle brings it to life.*
+## Nexus Intro
 
-Chronicle is a Linux desktop Git client with a horizontal timeline. Follow a branch from left to right, compare two points in its history and stage just the lines you want in the next commit.
+<p align="center"><a href="docs/screenshots/nexus/welcome.png"><img src="docs/media/nexus-intro.gif" width="768" alt="Chronicle’s logo rotates counterclockwise. Git graph lines converge from both edges before the Welcome controls appear."></a></p>
 
-[Nexus release notes](docs/RELEASE.md) · [Architecture](docs/ARCHITECTURE.md) · [Benchmarks](docs/PERFORMANCE.md)
+Press **Esc** to skip. Open **Settings → Motion** to replay the intro, shorten it with Reduced Motion, or turn it off. [Motion system](docs/MOTION.md)
 
-![A fork and merge on the horizontal timeline, with the selected commit and its diff below](docs/screenshots/history.png)
+## The workspace
 
-## Nexus · Connect your workflow.
+| Agent Hub | Horizontal Git graph |
+| --- | --- |
+| [![Agent Hub showing detected local agents and a linked repository](docs/screenshots/nexus/agents.png)](docs/screenshots/nexus/agents.png) | [![Horizontal graph with branches, merges and a selected commit](docs/screenshots/nexus/indicator.png)](docs/screenshots/nexus/indicator.png) |
+| **Merge Studio** | **Settings 2.0** |
+| [![Conflict editor with base, local and incoming versions](docs/screenshots/nexus/merge.png)](docs/screenshots/nexus/merge.png) | [![Searchable settings with a category sidebar](docs/screenshots/nexus/settings.png)](docs/screenshots/nexus/settings.png) |
 
-[Agent Hub](docs/AGENT_HUB.md) brings explicitly launched CLI tasks into the Git workspace. Link a trusted repository, name a task and review the launch. Codex defaults to read-only. The CLI may send data to its provider or incur charges. Chronicle tracks only its own launches. It never auto-approves operations. Claude Code uses plan mode and awaits live validation. OpenCode supports detection only.
+- **Workspace and Git operations.** Open, initialize or clone worktrees, pin projects and organize them in groups. Manage branches, tags, remotes and stashes. Pull uses fast-forward only.
+- **History and Contributors.** Browse parent links and compare commits. Search the loaded history or scan older windows. Filter by author or co-author with mailmap-aware credits. An agent trailer records declared credit and leaves identity unverified.
+- **Changes and Merge Studio.** Review unified or split diffs. Stage files, hunks or supported lines. Review base, local and incoming versions for supported text conflicts, then edit and stage a resolution.
+- **Time Machine.** Browse past trees, compare files with the current worktree and export a file or a ZIP snapshot.
+- **Settings 2.0.** Search across eight categories. Set a theme, accent, text size or density. Preview motion settings and opt into periodic fetch for a specific repository and origin.
 
-| [Agent Hub](docs/screenshots/nexus/agents.png) | [Motion](docs/MOTION.md) | [Settings 2.0](docs/SETTINGS.md) |
+## Agent Hub
+
+Open Agent Hub with **Ctrl+J**, link a trusted worktree and review the executable, directory and access mode before launching a task. Chronicle can track up to four managed tasks with activity, responses and duration.
+
+| Agent | Supported integration | Validation |
 | --- | --- | --- |
-| ![Detected CLIs and linked project](docs/screenshots/nexus/agents.png) | ![Motion preferences](docs/screenshots/nexus/motion.png) | ![Light appearance preview](docs/screenshots/nexus/light.png) |
+| OpenAI Codex | Detect or configure the CLI. Launch confirmed tasks in ephemeral JSON mode with read-only access by default. Workspace writes require opting in. Shows successful file changes reported by Codex. | CLI detected locally. Task lifecycle and JSON parsing tested with fixtures. |
+| Claude Code | Detect or configure the CLI. Launch in Plan mode and read the JSON result. | Result handling tested with fixtures. Live CLI validation is pending. |
+| OpenCode | Detect the CLI and configure its path. | CLI detected locally. Launch and task tracking are unavailable. |
 
-## What you can do
+The CLI can contact its provider and incur charges. Authenticated model calls were outside Nexus testing. Agent Hub tracks its own child processes. External sessions, interactive approval status and links from a session to its commits are unavailable. [Agent Hub guide](docs/AGENT_HUB.md)
 
-- **Workspace** · Open, initialize or clone a repository. Pin favorites, group projects and search names and paths. See the active branch, changed files, last commit and upstream divergence.
-- **History** · Follow parent links, forks and merges. Pan the minimap, filter by branch, search commit messages, names, dates or hashes and inspect tags and detached HEAD. Use **Older** to continue searching earlier batches. Select a base, click **Compare** and select another node to view the difference.
-- **Changes** · Review staged, unstaged and untracked files. Search unified and side-by-side diffs with line numbers and basic syntax highlighting. Stage files, hunks or individual lines, then review the message and commit the index.
-- **Branches** · Create, switch, rename, merge or delete merged branches. Add lightweight tags and remotes, fetch, pull by fast-forward or push the current branch. Stash changes including untracked files, apply a stash or pop it.
-- **Merge Studio** · Compare Base, Local and Incoming. Choose a side per conflict block or edit the result by hand. Save and stage each resolution before finishing the merge.
-- **Time Machine** · Open the clock in History to browse the selected tree without switching branches. Compare a file with the worktree, export a file or save a ZIP snapshot.
-- **Contributors** · Explore local, mailmap-aware activity by month and filter the timeline by contributor. Filter by author or co-author. Codex badges require an explicit matching trailer. Identity remains unverified.
-- **Settings** · Search eight categories, preview the intro and choose a system, dark or light theme, custom accents, scale, text, density and reduced motion. Chronicle remembers window geometry and Workspace entries locally.
+## Official Trailers
 
-| Workspace | Changes | Side by side |
-| --- | --- | --- |
-| [![Workspace](docs/screenshots/workspace.png)](docs/screenshots/workspace.png) | [![Changes](docs/screenshots/changes.png)](docs/screenshots/changes.png) | [![Split diff](docs/screenshots/split.png)](docs/screenshots/split.png) |
+| Chronicle 0.3.0 — Nexus \| Connect Your Workflow | Chronicle 0.2.0 — Foundation \| A Different Perspective on Git |
+| --- | --- |
+| [![Nexus official trailer cover](docs/media/nexus-trailer.png)](docs/RELEASE.md) | [![Foundation official trailer cover](docs/media/foundation-trailer.png)](docs/FOUNDATION.md) |
 
-| Merge Studio | Time Machine | Contributors |
-| --- | --- | --- |
-| [![Merge Studio](docs/screenshots/merge.png)](docs/screenshots/merge.png) | [![Historical file](docs/screenshots/snapshot.png)](docs/screenshots/snapshot.png) | [![Contributors](docs/screenshots/nexus/contributors.png)](docs/screenshots/nexus/contributors.png) |
-
-The [welcome screen](docs/screenshots/nexus/welcome.png), [settings](docs/screenshots/nexus/settings.png) and screenshots above were captured in Qt Quick with [disposable Git repositories](tests/fixture.py). Chronicle ships without project data.
-
-## Requirements
-
-- Linux with a graphical session. Qt supports Wayland and X11 through its platform plugins.
-- Python 3.10 or newer, with venv and pip for the isolated install.
-- A recent Git CLI on PATH. Nexus was tested with Git 2.56.1. Configure your usual Git author identity before committing.
-- PySide6 Essentials 6.10 or newer in the 6.x series for the Python entry point. The wheel and Qt platform plugins need compatible system libraries.
-- The default window is 1280 × 800. The compact layout starts below 1020 logical pixels.
+The covers currently open their release notes. YouTube links will be added when the owner publishes the videos.
 
 ## Install and run
 
-From the checkout, install the Python dependencies into the project's own virtual environment.
+### Linux x86_64 executable
+
+Download the executable and the rest of the files named in its checksum manifest from [GitHub Releases](https://github.com/krapyvkca-ai/Chronicle/releases). Save them together, then verify and launch Nexus:
 
 ```sh
-./scripts/setup.sh
+sha256sum -c SHA256SUMS
+chmod +x Chronicle-0.3.0-prealpha-linux-x86_64
+./Chronicle-0.3.0-prealpha-linux-x86_64
+```
+
+### From source
+
+Clone the repository or extract the source archive. Run these commands from the source directory:
+
+```sh
 ./run.sh
+./run.sh /path/to/repository
 ```
 
-Open a worktree directly by passing a directory. For example, to explore Chronicle itself, run the following from this checkout.
+The launcher uses PySide6 when available and can build the native Qt host with system development tools. Run `./scripts/setup.sh` to install the Python dependencies into the project’s virtual environment.
 
-```sh
-./run.sh .
-```
+### System requirements
 
-The Python entry point can also be started with `.venv/bin/python main.py`. To explicitly select Wayland in a Wayland session, use `QT_QPA_PLATFORM=wayland ./run.sh`.
-
-### System Qt option
-
-On machines with Qt development packages and no Python bindings, `./run.sh` can build a small Qt host locally. This requires a C++17 compiler, pkg-config, Qt 6.10+ Core, Quick, QML, Quick Controls 2, Quick Dialogs, SVG support and a compatible platform plugin. Both hosts load the same interface and use the same Python Git backend. The native host sends requests to a Python child process.
-
-The launcher checks the virtual environment, system PySide6 and local native host in that order. If none is available, it attempts a native build when the tools are installed, then falls back to the virtual environment installer. No system packages are installed.
-
-### Single-file Linux build
-
-With the system Qt build tools, including moc and rcc, run the following from the checkout.
-
-```sh
-python3 scripts/bundle.py
-./dist/Chronicle-0.3.0-prealpha-linux-$(uname -m)
-```
-
-The executable embeds the QML, icons and Python source. The x86_64 build was compiled with Qt 6.12.1. The ELF references Qt_6.12 and GLIBC_2.34 symbols. Use a compatible Linux runtime with libstdc++, libgcc, glibc, Qt 6.12 Core, Gui, OpenGL, Network, QML, Quick, Quick Controls 2, Quick Layouts, Qt Quick Dialogs, SVG support, platform plugins, Python 3.10+ and Git. This host works without PySide6. Build on the target system if its runtime differs from the build machine. The executable can be moved outside the checkout. Do not strip it after packaging, as this can remove the embedded Python archive.
-
-## Controls
-
-| Action | Input |
+| Component | Requirements |
 | --- | --- |
-| Agent Hub | Ctrl+J |
-| Skip intro | Escape |
-| Open repository | Ctrl+O |
-| Refresh repository | Ctrl+R |
-| Workspace | Ctrl+K |
-| Overview, History, Changes | Ctrl+1, Ctrl+2, Ctrl+3 |
-| Find in loaded history | Ctrl+L in History, then Enter |
-| Find in diff | Ctrl+F |
-| Open settings | Ctrl+, |
-| Pan timeline | Wheel, horizontal touchpad scroll or drag |
-| Move across lanes | Shift+wheel or drag vertically |
-| Zoom around the pointer | Ctrl+wheel |
-| Reset zoom | Click the zoom percentage |
-| Fit loaded history | Click the four-corner icon |
-| Jump to the checked-out commit | Click HEAD |
-| Browse the selected tree | Click the clock in History |
-| Stage or unstage | Click + or − beside a file, hunk or line in the unified Changes view |
+| Operating system | Linux with a graphical session. Qt platform plugins support Wayland and X11. |
+| Runtime | Python 3.10 or newer and a recent Git CLI. Configure a Git identity before committing. |
+| Prebuilt executable | Linux x86_64, compatible Qt 6.12 libraries and plugins for Qt Quick, Controls, Dialogs and SVG, glibc 2.34 or newer, and libstdc++. |
+| Python launcher | PySide6 Essentials 6.10 or newer in the 6.x series, with compatible platform libraries. |
+| Optional local build | C++17 compiler, pkg-config and Qt 6.10+ development tools. |
+| Agent Hub | Separate supported CLI installations and their own authentication. |
 
-## Safety and pre-alpha limits
-
-Use trusted repositories and keep backups. **Chronicle disables Git hooks**, including commit and push hooks. If your project requires them, use its approved workflow. Chronicle disables external diff and text conversion and rejects some repository-specific executable settings. Git and system configuration remain trusted. Avoid concurrent writers and refresh after external edits.
-
-### Repository operations
-
-- Workspace reads only saved or explicitly chosen locations. One worktree is active at a time. No home-directory scan runs. Periodic fetch is off until enabled for a specific worktree and origin.
-- Use HTTPS without embedded credentials, SSH or an absolute local path. Configure your Git credential helper or SSH agent first. Terminal prompts are disabled. Clone requires an existing empty folder. Add a remote under **Branches → Remotes**.
-- Pull requires an upstream and a clean worktree. Push asks for confirmation, targets the same branch name and sets its upstream. Multiple destinations and custom fetch mappings have restrictions. Chronicle offers no force push, destructive reset, clean or history rewriting.
-- The activity bar identifies the running task. Fetch, Workspace inspection and contributor analysis support cancellation. Refresh to check state after an interruption. Finish non-merge operations such as rebases with Git outside Chronicle.
-- Merge Studio supports regular UTF-8 files with LF endings, standard markers, matching modes and up to 1 MB per version, including both-added conflicts. Use an external tool for binary, add/delete or unsupported conflicts. Save replaces the working file after confirmation. Aborting a merge may discard resolution edits.
-
-### Viewing and editing limits
-
-- By default the timeline opens with 4,000 commits and pins HEAD if needed. Load earlier to expand to 8,000, then move the window by 4,000. Comparison and filtering use the loaded window. Older search can move to an earlier window. Hidden parents have no drawn edge. Merge diffs default to the first parent. Ctrl+R bypasses the last-window cache.
-- Contributor analysis processes reachable history on demand. Each distinct credited contact receives full credit. Merge commits add activity without a line delta. Role filters use mailmapped contact IDs.
-- Partial staging requires a complete text modification with unchanged mode and supported line endings. Use file controls for other changes. Git detects recorded renames. Before staging, a move can appear as a deletion and an untracked file.
-- Tracked-file totals exclude untracked previews. Binary files have no line counts. Diff previews are capped at 2 MB, 12,000 rows and 4,096 characters per line. Untracked previews accept files up to 8 MB. Large patches still consume Git resources and temporary disk space.
-- Time Machine previews and compares regular files up to 1 MB. Exports require a new name outside the active repository. ZIP contents follow Git archive rules. In-place restoration is unavailable.
-
-See [known limits](docs/KNOWN_LIMITS.md), including the distinction between Git restrictions and external CLI permissions.
-
-## Development
-
-```sh
-python3 -m unittest discover -s tests -v
-./tests/capture.sh
-```
-
-The first command runs the Git and graph suite using only Python and Git. The optional second command needs the native build tools and Qt Test. It runs the QML application offscreen, exercises repository actions and writes PNGs to `build/`. Disposable repositories and isolated UI settings live under `tests/work/`.
-
-For the optional Python-host scenario run `PYTHONPATH=. python3 tests/pyside_ui.py` with PySide6 installed. See [the handoff](docs/development/HANDOFF.md) for packaging and profiling.
-
-The Python modules in `chronicle/` split Git execution, graph layout, patch parsing and session state. `main.py` connects PySide6 to a serial worker. The Qt Quick scene lives in `qml/`. One viewport-sized Canvas renders the graph, and ListView recycles file and diff delegates.
+Chronicle is pre-alpha. Use a disposable or backed-up worktree. Chronicle’s Git commands disable hooks, including policy hooks. Interactive Git terminal prompts are unavailable. [Controls](docs/CONTROLS.md) · [Known limits](docs/KNOWN_LIMITS.md) · [Validation and benchmarks](docs/PERFORMANCE.md)
 
 ## Roadmap
 
-- Validate authenticated CLI sessions and desktop notifications with user consent. Exercise more Wayland drivers and distributions.
-- Profile large merge-heavy histories and UI response parsing.
-- Expand conflict support, keyboard accessibility and Git policy integration.
-- Evaluate Linux packages with bundled runtimes.
+- Validate authenticated agent sessions and desktop notifications.
+- Profile larger, merge-heavy repositories and test more Wayland driver configurations.
+- Extend conflict support, keyboard accessibility and portable Linux packaging.
 
-## Authors & Contributors
+[Development roadmap](docs/development/ROADMAP.md) · [Handoff](docs/development/HANDOFF.md)
+
+## Contributors & Credits
 
 | Contributor | Role |
 | --- | --- |
 | **Κράπυβα** ([@krapyvkca-ai](https://github.com/krapyvkca-ai)) | Founder, Project Lead & Lead Designer |
 | [**OpenAI Codex**](https://github.com/codex) | AI Developer & Software Engineering |
 
-Chronicle was built with AI-assisted development, including implementation, automated testing and visual review. Contributions and reproducible bug reports are welcome. Please redact sensitive paths and repository content from reports.
+Chronicle was built with AI-assisted implementation, testing and visual review. Contributions and reproducible bug reports are welcome. Redact sensitive repository content and paths before sharing reports.
 
-## License
-
-Released under the [MIT License](LICENSE).
+[MIT License](LICENSE) · [Contribution guidelines](AGENTS.md) · [Changelog](CHANGELOG.md)
