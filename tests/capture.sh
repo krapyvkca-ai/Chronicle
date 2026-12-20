@@ -8,4 +8,5 @@ export XDG_CACHE_HOME="$HOME/cache" XDG_DATA_HOME="$HOME/data"
 mkdir -p "$HOME"
 export XDG_CONFIG_HOME="$(mktemp -d "$HOME/shot.XXXXXX")"
 scripts/build-native.sh --test
+timeout 15 build/ui-test "" --intro
 timeout 55 build/ui-test "" "$(python3 tests/fixture.py)" "$(python3 tests/large.py)" "$(python3 tests/fixture.py --conflict)"

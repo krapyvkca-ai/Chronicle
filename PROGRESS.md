@@ -86,3 +86,5 @@
 4. Added Agent Hub with local links, explicit launch and stop, a session inspector, a Changes shortcut and a global activity indicator. The native QML scene loaded offscreen. Persistent preferences follow in Settings 2.0.
 
 5. Added shared motion durations, easing and inertia tokens, independent graph/page controls, reduced motion guards, panel and tab feedback, menu fades and semantic palette transitions. Native scene load checked.
+
+6. Added a single finite Welcome clock, SVG rotation, mirrored path subdivision, timed nodes and staged controls. Native Qt tests sampled the angles, both sides' shared front, node order, resize, Escape across phases, replay, reduced and disabled motion. All 36 Foundation steps completed. Removed an extra button fade after inspecting captures.

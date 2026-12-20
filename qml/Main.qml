@@ -38,6 +38,7 @@ ApplicationWindow {
         Hub.initialize()
         Hub.send("discover", {})
         if (initialPath) Store.request("open", initialPath)
+        else if (T.startup) welcomeView.play()
     }
     property bool closeApproved: false
     onClosing: event => {
@@ -83,6 +84,7 @@ ApplicationWindow {
         function onCloneRepo() { folder.cloning = true; folder.open() }
         function onConfirm(heading, detail, op, value) { modal.present(heading, detail, op, value) }
         function onNewBranch() { modal.present("New branch", "Create a local branch at HEAD. Your current branch will stay active.", "create", "") }
+        function onPreviewIntro() { Store.go("Welcome"); transition.stop(); pages.opacity=1; welcomeView.play() }
         function onPageChanged() { transition.restart() }
     }
     Shortcut { sequence: "Ctrl+J"; onActivated: Store.go("Agent Hub") }
@@ -141,7 +143,7 @@ ApplicationWindow {
             width: parent.width - x - (window.workspace ? 20 : 0)
             height: parent.height - y - (window.workspace ? 18 : 0)
             Workspace { id: workspaceView; anchors.fill: parent; visible: Store.page === "Workspace" }
-            Welcome { anchors.fill: parent; visible: Store.page === "Welcome" }
+            Welcome { id: welcomeView; anchors.fill: parent; visible: Store.page === "Welcome" }
             History { anchors.fill: parent; visible: ["Overview","History"].includes(Store.page) }
             Changes { anchors.fill: parent; visible: Store.page === "Changes" }
             Branches { id: branchView; anchors.fill: parent; visible: Store.page === "Branches" }

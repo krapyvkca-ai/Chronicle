@@ -20,7 +20,6 @@ AbstractButton {
     ToolTip.text: tip
     ToolTip.visible: tip && hovered
     ToolTip.delay: 550
-    Behavior on opacity { NumberAnimation { duration: T.ms } }
     Behavior on scale { NumberAnimation { duration: T.fast } }
     background: Rectangle {
         radius: 8

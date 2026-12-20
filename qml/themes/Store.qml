@@ -55,6 +55,7 @@ QtObject {
     property int dirty: new Set(changes.map(f => f.path)).size
     property int showDetails: 0
 
+    signal previewIntro()
     signal dispatch(string message)
     signal notice(string message, bool error)
     signal confirm(string heading, string detail, string op, var value)
