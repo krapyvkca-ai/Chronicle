@@ -26,6 +26,8 @@ RowLayout {
         symbol: "branch"
         onClicked: if (active) Store.request("filter",{ref:"",author:""}); else branches.open()
         Popup {
+            enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: T.fast } }
+            exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: T.fast } }
             id: branches
             width: 262
             y: parent.height + 4

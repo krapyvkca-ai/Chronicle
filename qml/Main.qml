@@ -119,8 +119,12 @@ ApplicationWindow {
         transformOrigin: Item.TopLeft
         Sidebar {
             id: rail
-            visible: window.workspace
-            width: !visible ? 0 : desktop.width < 1020 ? 64 : 207
+            opacity: window.workspace ? 1 : 0
+            enabled: window.workspace
+            visible: opacity > 0
+            width: desktop.width < 1020 ? 64 : 207
+            transform: Translate { x: (rail.opacity-1)*18 }
+            Behavior on opacity { NumberAnimation { duration: T.pageMs; easing.type: T.curve } }
             height: parent.height
         }
         Topbar {
@@ -132,7 +136,7 @@ ApplicationWindow {
         }
         Item {
             id: pages
-            x: rail.width + (window.workspace ? 20 : 0)
+            x: window.workspace ? rail.width + 20 : 0
             y: topbar.height
             width: parent.width - x - (window.workspace ? 20 : 0)
             height: parent.height - y - (window.workspace ? 18 : 0)
@@ -146,7 +150,7 @@ ApplicationWindow {
             MergeStudio { id: studioView; anchors.fill: parent; visible: Store.page === "Merge Studio" }
             AgentHub { id: hubView; anchors.fill: parent; visible: Store.page === "Agent Hub" }
             Preferences { anchors.fill: parent; visible: Store.page === "Settings" }
-            NumberAnimation { id: transition; target: pages; property: "opacity"; from: 0.36; to: 1; duration: T.ms }
+            NumberAnimation { id: transition; target: pages; property: "opacity"; from: 0.62; to: 1; duration: T.pageMs; easing.type: T.curve }
         }
     }
     Rectangle {
@@ -157,8 +161,8 @@ ApplicationWindow {
         color: T.accent
         NumberAnimation on x {
             from: -busyBar.width; to: window.width; loops: Animation.Infinite
-            duration: 1200
-            running: T.motion && Store.busy
+            duration: 1200*T.speed
+            running: T.animate && Store.busy
         }
     }
     Panel {
@@ -271,7 +275,7 @@ ApplicationWindow {
         border.color: T.accent
         opacity: showing ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: T.ms } }
-        Behavior on y { NumberAnimation { duration: T.ms; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: T.ms; easing.type: T.curve } }
         LabelText { id: notification; anchors.centerIn: parent; text: toast.message; font.weight: Font.DemiBold }
         Timer { id: dismiss; interval: 2400; onTriggered: toast.showing = false }
     }

@@ -54,7 +54,7 @@ Panel {
     }
     Timer {
         id: endZoom
-        interval: T.ms + 20
+        interval: T.graphMs + 20
         onTriggered: { timeline.zooming = false; timeline.animatePan = true }
     }
     function hit(x, y) {
@@ -64,9 +64,9 @@ Panel {
         return Math.abs(xAt(i) - x) < Math.min(78, step * 0.49 + 5)
                 && dy > -Math.min(42, pitch/2) && dy < Math.min(53, pitch/2) ? i : -1
     }
-    Behavior on zoom { enabled: !timeline.resetting; NumberAnimation { duration: T.ms; easing.type: Easing.OutCubic } }
-    Behavior on scrollX { enabled: timeline.animatePan; NumberAnimation { duration: T.ms; easing.type: Easing.OutCubic } }
-    Behavior on topOffset { enabled: timeline.animatePan; NumberAnimation { duration: T.ms; easing.type: Easing.OutCubic } }
+    Behavior on zoom { enabled: !timeline.resetting; NumberAnimation { duration: T.graphMs; easing.type: T.curve } }
+    Behavior on scrollX { enabled: timeline.animatePan; NumberAnimation { duration: T.graphMs; easing.type: T.curve } }
+    Behavior on topOffset { enabled: timeline.animatePan; NumberAnimation { duration: T.graphMs; easing.type: T.curve } }
     onScrollXChanged: { hoverIndex = -1; plot.requestPaint() }
     onTopOffsetChanged: { hoverIndex = -1; plot.requestPaint() }
     onPulseChanged: plot.requestPaint()
@@ -113,8 +113,8 @@ Panel {
             timeline.focusOn(index)
         }
     }
-    Connections { target: T; function onLightChanged() { plot.requestPaint() } }
-    NumberAnimation { id: selection; target: timeline; property: "pulse"; from: 0; to: 1; duration: T.ms; easing.type: Easing.OutCubic }
+    Connections { target: T; function onAccentChanged() { plot.requestPaint() } }
+    NumberAnimation { id: selection; target: timeline; property: "pulse"; from: 0; to: 1; duration: T.graphMs; easing.type: T.curve }
     RowLayout {
         id: toolbar
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: 14; topMargin: 10 }
@@ -344,7 +344,7 @@ Panel {
             onWidthChanged: requestPaint()
             onVisibleChanged: requestPaint()
             Connections { target: timeline; function onDataSetChanged() { miniMap.requestPaint() } }
-            Connections { target: T; function onLightChanged() { miniMap.requestPaint() } }
+            Connections { target: T; function onAccentChanged() { miniMap.requestPaint() } }
             onPaint: {
                 const ctx = getContext("2d")
                 ctx.reset()

@@ -3,6 +3,8 @@ import QtQuick.Controls
 import "../themes"
 
 Popup {
+    enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: T.fast } }
+    exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: T.fast } }
     id: menu
     property var actions: []
     signal picked(string action)

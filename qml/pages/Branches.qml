@@ -7,6 +7,8 @@ import "../components"
 Panel {
     id: branches
     property string section: "Branches & tags"
+    onSectionChanged: switchTab.restart()
+    NumberAnimation { id: switchTab; target: refs; property: "opacity"; from: 0.5; to: 1; duration: T.pageMs; easing.type: T.curve }
     ColumnLayout {
         anchors { fill: parent; margins: 17 }
         spacing: 12

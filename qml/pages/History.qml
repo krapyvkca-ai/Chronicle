@@ -59,7 +59,7 @@ ColumnLayout {
             }
             PatchViewer { SplitView.fillWidth: true; SplitView.minimumWidth: 250 }
             Connections { target: Store; function onShowDetailsChanged() { reveal.restart() } }
-            NumberAnimation { id: reveal; target: inspector; property: "opacity"; duration: T.ms; from: 0.55; to: 1 }
+            NumberAnimation { id: reveal; target: inspector; property: "opacity"; duration: T.graphMs; easing.type: T.curve; from: 0.55; to: 1 }
         }
     }
 }

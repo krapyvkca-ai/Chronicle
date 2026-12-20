@@ -45,6 +45,8 @@ Rectangle {
                 onClicked: chooser.open()
             }
             Popup {
+                enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: T.fast } }
+                exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: T.fast } }
                 id: chooser
                 y: parent.height+6
                 width: 242
@@ -81,7 +83,7 @@ Rectangle {
                 opacity: side.pages.includes(Store.page) ? 1 : 0
                 y: Math.max(0,side.pages.indexOf(Store.page))*42
                 color: T.tint
-                Behavior on y { NumberAnimation { duration: T.ms; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: T.ms; easing.type: T.curve } }
                 Behavior on opacity { NumberAnimation { duration: T.ms } }
                 Rectangle { width: 3; height: 18; radius: 2; color: T.accent; anchors.verticalCenter: parent.verticalCenter }
             }

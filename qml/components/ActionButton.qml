@@ -21,7 +21,7 @@ AbstractButton {
     ToolTip.visible: tip && hovered
     ToolTip.delay: 550
     Behavior on opacity { NumberAnimation { duration: T.ms } }
-    Behavior on scale { NumberAnimation { duration: T.motion ? 120 : 0 } }
+    Behavior on scale { NumberAnimation { duration: T.fast } }
     background: Rectangle {
         radius: 8
         color: btn.primary ? (btn.hovered ? Qt.lighter(T.accent, 1.08) : T.accent)

@@ -55,6 +55,8 @@ Panel {
         FileList { Layout.fillHeight: true; Layout.fillWidth: true }
     }
     Popup {
+        enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: T.fast } }
+        exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: T.fast } }
         id: metadata
         anchors.centerIn: Overlay.overlay
         modal: true

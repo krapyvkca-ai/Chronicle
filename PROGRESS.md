@@ -84,3 +84,5 @@
 3. Implemented explicit CLI launch, event parsing, capped output, process group cleanup and concurrent session handling for both hosts. Four agent tests passed using isolated executable fixtures. Live authenticated calls have not been made.
 
 4. Added Agent Hub with local links, explicit launch and stop, a session inspector, a Changes shortcut and a global activity indicator. The native QML scene loaded offscreen. Persistent preferences follow in Settings 2.0.
+
+5. Added shared motion durations, easing and inertia tokens, independent graph/page controls, reduced motion guards, panel and tab feedback, menu fades and semantic palette transitions. Native scene load checked.

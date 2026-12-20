@@ -55,7 +55,7 @@ Item {
                         property bool picked: page.key === modelData.key && !page.session
                         Layout.fillWidth: true
                         Layout.preferredHeight: picked ? 85 : 60
-                        Behavior on Layout.preferredHeight { NumberAnimation { duration: T.ms; easing.type: Easing.OutCubic } }
+                        Behavior on Layout.preferredHeight { NumberAnimation { duration: T.ms; easing.type: T.curve } }
                         color: picked ? T.tint : hit.containsMouse ? T.hover : T.panel
                         border.color: picked ? T.accent : T.line
                         ColumnLayout {
@@ -156,6 +156,8 @@ Item {
                                     tip: page.path
                                     onClicked: projects.open()
                                     Popup {
+                                        enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: T.fast } }
+                                        exit: Transition { NumberAnimation { property: "opacity"; to: 0; duration: T.fast } }
                                         id: projects
                                         y: parent.height+4
                                         width: parent.width

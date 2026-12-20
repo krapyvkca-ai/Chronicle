@@ -164,6 +164,6 @@ Item {
         id: appear
         NumberAnimation { target: intro; property: "opacity"; from: 0; to: 1; duration: T.ms }
         NumberAnimation { target: art; property: "opacity"; from: 0; to: 1; duration: T.motion ? 245 : 0 }
-        NumberAnimation { target: intro; property: "scale"; from: 0.96; to: 1; duration: T.ms; easing.type: Easing.OutCubic }
+        NumberAnimation { target: intro; property: "scale"; from: 0.96; to: 1; duration: T.ms; easing.type: T.curve }
     }
 }
