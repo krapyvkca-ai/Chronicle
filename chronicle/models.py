@@ -20,6 +20,13 @@ class Commit:
     lane: int = -1
     color: int = 0
     coauthors: list[str] = field(default_factory=list)
+    contacts: tuple = ()
+    codex: bool = False
+
+    def node(self):
+        return dict(oid=self.oid, parents=self.parents, author=self.author, date=self.date,
+                    title=self.title, refs=self.refs, lane=self.lane, color=self.color,
+                    coauthors=self.coauthors, codex=self.codex)
 
 
 @dataclass(slots=True)

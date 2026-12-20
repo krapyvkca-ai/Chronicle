@@ -187,6 +187,14 @@ Item {
                                     onClicked: page.linked ? Hub.unlink(page.key,page.path) : Hub.link(page.key,page.path)
                                 }
                             }
+                            ActionButton {
+                                visible: page.key === "codex" && !!page.path
+                                text: "Browse Codex co-author trailers"
+                                symbol: "history"
+                                quiet: true
+                                tip: "Git metadata only. Identity and session links are unverified."
+                                onClicked: Store.codexCredits(page.path)
+                            }
                             Field { id: task; Layout.fillWidth: true; placeholderText: "Task name"; maximumLength: 100 }
                             ScrollView {
                                 Layout.fillWidth: true
@@ -239,6 +247,7 @@ Item {
                                 LabelText { text: Store.date(s.start); color: T.sub }
                                 RowLayout {
                                     ActionButton { text: "Changes"; enabled: !Store.busy; onClicked: Store.openChanges(s.path) }
+                                    ActionButton { visible: s.key === "codex"; text: "Git credits"; onClicked: Store.codexCredits(s.path) }
                                     ActionButton { visible: !s.end; text: "Stop"; ink: T.red; onClicked: Store.confirm("Stop task?", "Edits may remain in the worktree.", "stop", s.id) }
                                 }
                                 LabelText { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: "Reported files  ·  " + (s.files?.join(", ") || "Unavailable") + "\nSession commits  ·  Unavailable"; color: T.sub }

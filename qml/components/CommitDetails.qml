@@ -89,7 +89,7 @@ Panel {
                     selectByMouse: true
                     color: T.text
                     wrapMode: TextEdit.Wrap
-                    text: [Store.current.oid,Store.current.author,Store.current.coauthors?.join(", "),Store.current.date,
+                    text: [Store.current.codex ? "Codex co-author trailer · identity unverified" : "Agent attribution unavailable", Store.current.oid,Store.current.author,Store.current.coauthors?.join(", "),Store.current.date,
                            Store.current.refs?.join("    "), "", Store.current.title, Store.body, "",
                            "Parents", Store.current.parents?.join("\n") || "Root commit"].join("\n")
                 }

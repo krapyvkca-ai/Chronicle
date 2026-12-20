@@ -5,7 +5,7 @@ import tempfile
 from .process import GitError, decode, run_git, check_config
 from pathlib import Path
 
-from .authors import TRAILERS, coauthors
+from .authors import TRAILERS, coauthors, contact
 from .models import Commit, File, display
 
 
@@ -59,16 +59,18 @@ class Repository:
 
     def history(self, head, refs, limit=4000, branch="", offset=0):
         """Load a topological window. Include detached and out-of-window HEAD."""
-        fmt = "%H%x00%P%x00%aN%x00%aI%x00%s%x00" + TRAILERS
+        fmt = "%H%x00%P%x00%aN%x00%aE%x00%aI%x00%s%x00" + TRAILERS
         def read(*args):
             raw = self.git("log", "--no-show-signature", "--date-order", "-z",
                            "--format=" + fmt, *args, "--")
             fields = raw.split(b"\x00")
-            records = list(zip(*[iter(fields)] * 6))
-            groups = coauthors(self, [row[5] for row in records])
+            records = list(zip(*[iter(fields)] * 7))
+            groups = coauthors(self, [row[6] for row in records])
             return [Commit(decode(o), decode(p).split(), display(a), decode(d), display(t),
-                           coauthors=[person for person, _ in group])
-                    for (o, p, a, d, t, _), group in zip(records, groups)]
+                           coauthors=[person for person, _, _ in group],
+                           contacts=(contact(display(a), email), *(contact(n, e) for n, e, _ in group)),
+                           codex=any(flag for _, _, flag in group))
+                    for (o, p, a, email, d, t, _), group in zip(records, groups)]
 
         tips = [branch] if branch else ["--branches", "--tags", "--remotes"] + (["HEAD"] if head else [])
         items = read(f"--max-count={limit + 1}", f"--skip={offset}", *tips)

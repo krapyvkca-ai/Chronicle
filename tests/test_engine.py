@@ -361,3 +361,23 @@ class PreferencesTests(Sandbox):
         self.send("clearCache")
         self.assertIsNone(self.session.cached)
         self.assertIn("error", self.session.handle(dict(op="diagnostics", options={"gitPath":"relative"})))
+
+
+class AgentCreditsTests(Sandbox):
+    def test_match_contact_and_trailer_not_prose(self):
+        trailer = "Codex <267193182+codex@users.noreply.github.com>"
+        for message in ("Mention " + trailer, "Same name\n\nCo-authored-by: Codex <other@example.invalid>",
+                        "Explicit\n\nCo-authored-by: " + trailer):
+            self.file.write_text(message)
+            self.repo.git("add", "story")
+            self.repo.commit(message)
+        nodes = self.send("refresh")["graph"]["nodes"]
+        self.assertEqual([c["codex"] for c in nodes], [False, False, False, True])
+        people = self.send("contributors")["people"]
+        self.assertEqual(len(people), 3)
+        person = next(p for p in people if p["codex"])
+        query = dict(ref="", author="Codex", contact=person["contact"])
+        for role in ("all", "coauthor", "codex"):
+            nodes = self.send("filter", dict(query, role=role))["graph"]["nodes"]
+            self.assertEqual([c["title"] for c in nodes], ["Explicit"])
+        self.assertFalse(self.send("filter", dict(query, role="author"))["graph"]["nodes"])

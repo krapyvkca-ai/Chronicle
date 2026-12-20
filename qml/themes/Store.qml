@@ -5,6 +5,17 @@ QtObject {
     id: st
     property string page: "Welcome"
     property string category: "General"
+    property string creditsTarget
+    function codexCredits(path) {
+        if (busy || editingMerge) { notice("Finish the active operation or merge draft first.", false); return }
+        if (path !== repo.path) {
+            creditsTarget = path
+            request("open",path)
+        } else {
+            go("History")
+            request("filter",{ref:"",author:"Codex trailers",role:"codex"})
+        }
+    }
     property string changesTarget
     function openChanges(path) {
         if (busy || editingMerge) { notice("Finish the active operation or merge draft first.", false); return }
@@ -116,7 +127,7 @@ QtObject {
         let data = JSON.parse(message)
         if (data.hub) { Hub.accept(data); return }
         busy = false
-        if (data.error) { changesTarget = ""; notice(data.error, true); return }
+        if (data.error) { changesTarget = ""; creditsTarget = ""; notice(data.error, true); return }
         let op = data.op
         if (op === "diagnostics") { diagnostics = data; return }
         if (op === "clearCache") { notice("History cache cleared",false); return }
@@ -192,6 +203,11 @@ QtObject {
         patch = data.patch
         fileIndex = data.fileIndex
         showDetails++
+        if (op === "open" && creditsTarget) {
+            let path = creditsTarget
+            creditsTarget = ""
+            if (path === repo.path) codexCredits(path)
+        }
         if (["open", "clone", "init", "switch", "commit", "more", "newer", "find", "atHead", "filter", "pull", "merge", "finish"].includes(op))
             locate(selected)
     }

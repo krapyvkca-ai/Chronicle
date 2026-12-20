@@ -24,6 +24,7 @@ class Session:
         self.offset = 0
         self.filter_ref = ""
         self.author = ""
+        self.contact = self.role = ""
         self.comparison = ""
         self.diff_commit = None
         self.snapshot = None
@@ -125,6 +126,8 @@ class Session:
                     self.offset, self.limit = 0, self.chunk
                     self.filter_ref = value["ref"] if op == "filter" else ""
                     self.author = value["author"] if op == "filter" else ""
+                    self.contact = value.get("contact", "") if op == "filter" else ""
+                    self.role = value.get("role", "") if op == "filter" else ""
                 self.comparison = ""
                 response = self.refresh(follow=op == "atHead")
             elif op == "find":
@@ -190,6 +193,19 @@ class Session:
                 return self.details(item.oid)
         return dict(miss=True)
 
+    def filtered(self, commits):
+        if self.role == "codex":
+            return [c for c in commits if c.codex]
+        if self.contact:
+            def matches(commit):
+                start = 1 if self.role == "coauthor" else 0
+                end = 1 if self.role == "author" else None
+                return self.contact in commit.contacts[start:end]
+            return [c for c in commits if matches(c)]
+        if self.author:
+            return [c for c in commits if self.author == c.author or self.author in c.coauthors]
+        return commits
+
     def history_key(self):
         repo = self.repo
         def stamp(path):
@@ -199,7 +215,7 @@ class Session:
             except FileNotFoundError:
                 return None
         return (repo.root, repo.git_dir, self.head, self.refs, self.limit, self.offset,
-                self.filter_ref, self.author, stamp(repo.root / ".mailmap"),
+                self.filter_ref, self.author, self.contact, self.role, stamp(repo.root / ".mailmap"),
                 stamp(repo.git_dir / "config"), stamp(repo.git_dir / "shallow"))
 
     def refresh(self, follow=False, reuse=False):
@@ -210,13 +226,13 @@ class Session:
             self.filter_ref = ""
         if follow:
             self.author, self.offset = "", 0
+            self.contact = self.role = ""
         key = self.history_key()
         if reuse and self.cached and self.cached[0] == key:
             _, commits, graph, more = self.cached
         else:
             commits, more = repo.history(self.head, self.refs, self.limit, self.filter_ref, self.offset)
-            if self.author:
-                commits = [c for c in commits if self.author == c.author or self.author in c.coauthors]
+            commits = self.filtered(commits)
             graph = layout(commits, self.head)
             self.cached = (key, commits, graph, more) if self.cache_enabled else None
         self.by_id = {c.oid: c for c in commits}

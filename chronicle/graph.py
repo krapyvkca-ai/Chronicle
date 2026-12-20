@@ -1,6 +1,5 @@
 """Left-to-right DAG layout independent of the Qt scene."""
 
-from dataclasses import asdict
 from heapq import heappop, heappush
 
 from .models import Commit
@@ -73,5 +72,5 @@ def layout(commits: list[Commit], head: str) -> dict:
             for block in range(j // 64, i // 64 + 1):
                 bins[block].append(len(edges))
             edges.append(edge)
-    return dict(nodes=[asdict(c) for c in commits], lanes=lanes,
+    return dict(nodes=[c.node() for c in commits], lanes=lanes,
                 headIndex=index.get(head, -1), edges=edges, bins=bins, longEdges=long_edges)

@@ -5,13 +5,24 @@ import "../components"
 import "../themes"
 
 ColumnLayout {
+    id: contributors
+    property string role: "all"
     spacing: 14
     RowLayout {
         LabelText { text: "Contributors"; font { pixelSize: 22; weight: Font.Bold } Layout.fillWidth: true }
+        Repeater {
+            model: ["all","author","coauthor"]
+            ActionButton {
+                required property string modelData
+                text: ({"all":"All credits","author":"Authors","coauthor":"Co-authors"})[modelData]
+                active: contributors.role === modelData
+                onClicked: contributors.role = modelData
+            }
+        }
         ActionButton { symbol: "refresh"; text: "Recalculate"; onClicked: Store.request("contributors") }
     }
     LabelText {
-        text: "Each credited author receives the full commit totals. Merge commits count toward activity only."
+        text: "Totals include all credits. Merges count as activity only. Agent trailers are declarations, not identity verification."
         color: T.sub
         font.pixelSize: 13
         Layout.fillWidth: true
@@ -23,7 +34,8 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         spacing: 9
-        model: Store.people
+        model: Store.people.filter(p => contributors.role === "all" ||
+                             (contributors.role === "author" ? p.commits > p.coauthored : p.coauthored > 0))
         ScrollBar.vertical: ScrollBar {}
         delegate: Panel {
             id: person
@@ -40,7 +52,7 @@ ColumnLayout {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 5
-                    LabelText { text: person.modelData.name; font {pixelSize: 16; weight: Font.Bold} Layout.fillWidth: true }
+                    LabelText { text: person.modelData.name + (person.modelData.codex ? "  ·  Codex trailer × " + person.modelData.codex : ""); font {pixelSize: 16; weight: Font.Bold} Layout.fillWidth: true }
                     LabelText { text: person.modelData.commits + " commits    ·    " + person.modelData.coauthored + " co-authored"; Layout.fillWidth: true; color: T.sub; font.pixelSize: 13 }
                     LabelText { text: person.modelData.first + "    →    " + person.modelData.last; color: T.sub; font.pixelSize: 12 }
                 }
@@ -71,7 +83,7 @@ ColumnLayout {
                     text: "History"
                     onClicked: {
                         Store.go("History")
-                        Store.request("filter", {ref:"",author:person.modelData.name})
+                        Store.request("filter", {ref:"",author:person.modelData.name,contact:person.modelData.contact,role:contributors.role})
                     }
                 }
             }

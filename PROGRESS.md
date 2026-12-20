@@ -90,3 +90,5 @@
 6. Added a single finite Welcome clock, SVG rotation, mirrored path subdivision, timed nodes and staged controls. Native Qt tests sampled the angles, both sides' shared front, node order, resize, Escape across phases, replay, reduced and disabled motion. All 36 Foundation steps completed. Removed an extra button fade after inspecting captures.
 
 7. Settings 2.0 migrates legacy keys, retains Workspace entries and adds category resets, opt-in per-origin fetch, appearance, motion, Git, agents, notifications, rendering and diagnostic controls. Tested two-launch migration, per-request Git options and 43 native steps. Fixed the Hub column sizing and choices after screenshot review. The last native run had no diagnostics.
+
+8. Repository intelligence now distinguishes contacts sharing a name and filters by primary or co-author role. Codex credit requires the project trailer. Agent Hub links to repository credits separately from session data. The graph omits contact keys. All 45 Python tests passed, including a misleading name and prose-only mentions.
