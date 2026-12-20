@@ -19,3 +19,63 @@ class Discovery(unittest.TestCase):
                              {"codexPath": "codex"}, {"codexPath": "/missing"}):
                 self.assertFalse(discover(settings)[0]["path"])
             self.assertEqual(discover({"claudePath": str(exe)})[1]["path"], str(exe))
+
+
+class Sessions(unittest.TestCase):
+    def setUp(self):
+        from chronicle.hub import Hub
+        from chronicle.git import Repository
+        temp = tempfile.TemporaryDirectory(prefix="проект ")
+        self.addCleanup(temp.cleanup)
+        root = Repository(temp.name, True).root
+        self.hub = Hub()
+        self.addCleanup(self.hub.close)
+        self.exe = root / "test cli"
+        self.script("exit 0")
+        self.value = dict(key="codex", binary=str(self.exe), title="Review", prompt="--help",
+                          confirmed=True, path=str(root))
+        self.hub.handle(dict(hub="discover", value=dict(codexPath=str(self.exe))))
+
+    def script(self, body):
+        self.exe.write_text("#!/bin/sh\ncat >/dev/null\n" + body + "\n")
+        self.exe.chmod(0o700)
+
+    def finish(self):
+        self.hub.launch(self.value)
+        run = self.hub.runs[0]
+        run.thread.join(3)
+        self.assertTrue(run.view["end"])
+        return run.view
+
+    def test_events(self):
+        self.script("""cat <<'END'
+not json
+{"type":"turn.started"}
+{"type":"item.completed","item":{"type":"command_execution","command":"private"}}
+{"type":"item.completed","item":{"type":"file_change","status":"completed","changes":[{"path":"a b"},{"path":"../outside"}]}}
+{"type":"item.completed","item":{"type":"agent_message","text":"Reviewed"}}
+{"type":"turn.completed"}
+END""")
+        view = self.finish()
+        self.assertEqual(view["status"], "Completed")
+        self.assertEqual(view["answer"], "Reviewed")
+        self.assertEqual(view["files"], ["a b"])
+        self.assertNotIn("private", str(view))
+
+    def test_exit_and_consent(self):
+        self.assertEqual(self.finish()["status"], "Unknown")
+        self.script("exit 3")
+        self.assertEqual(self.finish()["status"], "Failed")
+        for field in (dict(binary="/bin/true"), dict(confirmed=False)):
+            with self.assertRaises(ValueError):
+                self.hub.launch(self.value | field)
+
+    def test_parallel_and_disable(self):
+        self.script("sleep 30")
+        for _ in range(2):
+            self.hub.launch(self.value)
+        runs = self.hub.runs
+        self.assertTrue(all(r.process.poll() is None for r in runs))
+        self.hub.handle(dict(hub="discover", value=dict(enabled=False)))
+        self.assertTrue(all(r.process.poll() is not None for r in runs))
+        self.assertFalse(self.hub.runs)

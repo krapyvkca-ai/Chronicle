@@ -7,7 +7,7 @@ from pathlib import Path
 
 from chronicle import VERSION
 from chronicle.controller import Session
-from chronicle.worker import submit
+from chronicle.worker import submit, Hub
 
 ROOT = Path(__file__).resolve().parent
 
@@ -27,7 +27,7 @@ def launch():
 
         @Slot(str)
         def send(self, message):
-            submit(pool, session, message, self.received.emit)
+            submit(pool, session, message, self.received.emit, hub)
 
     app = QGuiApplication(sys.argv)
     app.setOrganizationName("Chronicle")
@@ -36,6 +36,8 @@ def launch():
     app.setWindowIcon(QIcon(str(ROOT / "assets/chronicle.svg")))
     QQuickStyle.setStyle("Basic")
     session = Session()
+    hub = Hub()
+    app.aboutToQuit.connect(hub.close)
     with ThreadPoolExecutor(max_workers=1) as pool:
         host = Bridge()
         engine = QQmlApplicationEngine()
