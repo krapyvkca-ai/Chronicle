@@ -1,5 +1,9 @@
 # Chronicle contribution guidelines
 
+## Session start
+
+Read [docs/development/HANDOFF.md](docs/development/HANDOFF.md) before making changes. Follow its reading order and check the current branch and working tree. Treat the roadmap as planning context and begin implementation only within the scope authorized by the maintainer.
+
 ## Commit attribution
 
 For every commit that includes work by OpenAI Codex, keep the human contributor as the Git author and append the following trailer exactly once, separated from the message body by a blank line.
