@@ -12,7 +12,7 @@ from chronicle.worker import submit, Hub
 ROOT = Path(__file__).resolve().parent
 
 
-def launch():
+def launch(on_loaded=None):
     from PySide6.QtCore import QObject, QUrl, Signal, Slot
     from PySide6.QtGui import QGuiApplication, QIcon
     from PySide6.QtQml import QQmlApplicationEngine
@@ -56,6 +56,8 @@ def launch():
         engine.load(QUrl.fromLocalFile(str(ROOT / "qml/Main.qml")))
         if not engine.rootObjects():
             return 1
+        if on_loaded:
+            on_loaded(engine.rootObjects()[0])
         return app.exec()
 
 

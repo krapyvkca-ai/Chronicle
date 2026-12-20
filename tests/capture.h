@@ -1,3 +1,4 @@
+#include "profile.h"
 #include "intro.h"
 #include "benchmark.h"
 // Exercise the actual QML scene in a private settings directory.
@@ -7,6 +8,7 @@
 
 void capture(QQuickWindow *window) {
     if (QCoreApplication::arguments().value(2) == "--bench") return benchmark(window);
+    if (QCoreApplication::arguments().value(2) == "--profile") return profileWindow(window);
     if (QCoreApplication::arguments().value(2) == "--intro") return checkIntro(window, QCoreApplication::arguments().contains("--record"));
     auto timer = new QTimer(window);
     QObject::connect(timer, &QTimer::timeout, window, [window, step=0]() mutable {

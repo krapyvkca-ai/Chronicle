@@ -89,7 +89,7 @@ ColumnLayout {
             CodePane {
                 required property string modelData
                 required property int index
-                title: modelData
+                title: index === 0 && studio.view.addedBoth ? "No base · Both added" : modelData
                 ink: [T.sub,T.accent,T.green][index]
                 text: studio.view[modelData.toLowerCase()] || ""
                 Layout.fillWidth: true

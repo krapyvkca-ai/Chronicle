@@ -79,3 +79,19 @@ END""")
         self.hub.handle(dict(hub="discover", value=dict(enabled=False)))
         self.assertTrue(all(r.process.poll() is not None for r in runs))
         self.assertFalse(self.hub.runs)
+
+    def test_cli_failure_and_unavailable_desktop(self):
+        import subprocess
+        self.script("""echo '{"type":"turn.failed"}'""")
+        self.assertEqual(self.finish()["status"], "Failed")
+        with patch("chronicle.hub.subprocess.run", side_effect=subprocess.TimeoutExpired("notify",3)):
+            result = self.hub.handle(dict(hub="notify", value="Operation failed"))
+            self.assertFalse(result["desktop"])
+            self.assertNotIn("error",result)
+
+    def test_claude_json(self):
+        self.script("""echo '{"type":"result","is_error":false,"result":"OK"}'""")
+        self.hub.handle(dict(hub="discover", value=dict(claudePath=str(self.exe))))
+        self.value["key"] = "claude"
+        view = self.finish()
+        self.assertEqual((view["status"], view["answer"]), ("Completed", "OK"))

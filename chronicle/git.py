@@ -57,12 +57,12 @@ class Repository:
                                oid=decode(target or oid), title=display(subject)))
         return result
 
-    def history(self, head, refs, limit=4000, branch="", offset=0):
+    def history(self, head, refs, limit=4000, branch="", offset=0, cancel=None):
         """Load a topological window. Include detached and out-of-window HEAD."""
         fmt = "%H%x00%P%x00%aN%x00%aE%x00%aI%x00%s%x00" + TRAILERS
         def read(*args):
             raw = self.git("log", "--no-show-signature", "--date-order", "-z",
-                           "--format=" + fmt, *args, "--")
+                           "--format=" + fmt, *args, "--", cancel=cancel)
             fields = raw.split(b"\x00")
             records = list(zip(*[iter(fields)] * 7))
             groups = coauthors(self, [row[6] for row in records])

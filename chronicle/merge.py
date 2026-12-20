@@ -1,4 +1,4 @@
-"""Conservative editor for regular, three-stage UTF-8 text conflicts."""
+"""Conservative editor for regular, UTF-8 text conflicts."""
 
 import os
 import re
@@ -31,12 +31,13 @@ def inspect(repo, entry):
             if mode not in (b"100644", b"100755"):
                 raise GitError("Symbolic link and submodule conflicts require an external editor.")
             versions[int(stage)] = (mode, oid)
-    if set(versions) != {1, 2, 3} or len({v[0] for v in versions.values()}) != 1:
-        raise GitError("Add/delete, rename and mode conflicts require external resolution.")
+    if set(versions) not in ({1, 2, 3}, {2, 3}) or len({v[0] for v in versions.values()}) != 1:
+        raise GitError("Delete, rename and mode conflicts require external resolution.")
     if path.resolve() != path or not path.is_file() or path.stat().st_size > LIMIT:
         raise GitError("Unsafe, missing or oversized worktree file.")
-    view = {}
-    for key, (_, oid) in zip(("base", "local", "incoming"), [versions[i] for i in (1, 2, 3)]):
+    view = dict(base="", addedBoth=1 not in versions)
+    for i, (_, oid) in versions.items():
+        key = ("base", "local", "incoming")[i-1]
         if int(repo.git("cat-file", "-s", oid)) > LIMIT:
             raise GitError("Conflict exceeds the 1 MB limit.")
         view[key] = text(repo.git("cat-file", "blob", oid))

@@ -124,6 +124,7 @@ class Hub:
         run.thread = Thread(target=run.read, args=(prompt,), daemon=True)
         run.thread.start()
         self.runs.insert(0, run)
+        return run.view["id"]
 
     def handle(self, request):
         op = request["hub"]
@@ -142,11 +143,14 @@ class Hub:
                 self.runs = [r for r in self.runs if r.adapter.command in enabled]
             elif op == "notify":
                 if value in ("Agent task finished", "Git operation finished", "Operation failed"):
-                    subprocess.run(["/usr/bin/notify-send", "Chronicle", value],
-                                   capture_output=True, timeout=3, check=True)
+                    try:
+                        subprocess.run(["/usr/bin/notify-send", "Chronicle", value],
+                                       capture_output=True, timeout=3, check=True)
+                    except (OSError, subprocess.SubprocessError):
+                        reply["desktop"] = False
                 return reply
             elif op == "launch":
-                self.launch(value)
+                reply["startedId"] = self.launch(value)
             elif op == "stop":
                 for run in self.runs:
                     if run.view["id"] == value:

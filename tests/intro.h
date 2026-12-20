@@ -27,7 +27,14 @@ void checkIntro(QQuickWindow *window, bool record) {
             for (int i=0; i<192; ++i)
                 sample(qMin(2940,qRound(i*1000./60)),QString("frames/%1").arg(i,3,10,QChar('0')));
         }
+        auto pixel = [&](int x,int dy) {
+            auto image = window->grabWindow();
+            int axis = run("welcomeView.axis").toInt();
+            return image.pixelColor(qRound(x*image.devicePixelRatio()),qRound((axis+dy)*image.devicePixelRatio()));
+        };
+        auto green = [](QColor c) { return c.green() > c.red()+45 && c.green()>155; };
         sample(0,"awakening");
+        if (!green(pixel(640,-27)) || green(pixel(667,0))) qFatal("Initial mark orientation");
         check("welcomeView.angle === -90 && !welcomeView.front && !welcomeView.reveal(0)");
         double last = -90;
         for (int ms : {300,500,700,900,1120}) {
@@ -39,9 +46,16 @@ void checkIntro(QQuickWindow *window, bool record) {
         check("welcomeView.angle === -372");
         sample(1450,"settled");
         check("welcomeView.angle === -360 && welcomeView.tip(640) === 640");
+        if (!green(pixel(667,0))) qFatal("Final mark orientation");
         window->resize(960,640);
         sample(1850,"convergence");
         check("welcomeView.tip(480) === 264 && welcomeView.nodeSize(360,480) === 5 && !welcomeView.nodeSize(220,480)");
+        // Both outer segments must already have ink while the inner ones remain blank.
+        for (int side : {-1,1}) {
+            auto background = pixel(480+side*110,25);
+            if (pixel(480+side*340,0)==background || pixel(480+side*110,0)!=background)
+                qFatal("Incorrect stroke direction");
+        }
         window->resize(1280,800);
         sample(2380,"reveal");
         check("welcomeView.tip(640) === 48 && welcomeView.reveal(0)>0 && !welcomeView.reveal(2)");

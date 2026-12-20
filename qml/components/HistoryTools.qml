@@ -17,6 +17,12 @@ RowLayout {
         placeholderText: "Find commit, author, date or hash"
         onAccepted: controls.find(-1)
     }
+    ActionButton {
+        visible: !!Store.repo.more && !!search.text.trim()
+        text: "Older"
+        tip: "Search beyond this window"
+        onClicked: Store.request("findOlder", search.text)
+    }
     ActionButton { text: "←"; tip: "Previous match"; onClicked: controls.find(-1) }
     ActionButton { text: "→"; tip: "Next match"; onClicked: controls.find(1) }
     ActionButton {

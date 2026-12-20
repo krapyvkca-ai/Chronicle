@@ -37,7 +37,7 @@ class Sandbox(unittest.TestCase):
 
     def save(self, text):
         self.file.write_text(text)
-        self.repo.git("add", "story")
+        self.repo.git("add", "--", self.file.name)
         self.repo.commit("Snapshot")
         self.send("refresh")
 
@@ -381,3 +381,37 @@ class AgentCreditsTests(Sandbox):
             nodes = self.send("filter", dict(query, role=role))["graph"]["nodes"]
             self.assertEqual([c["title"] for c in nodes], ["Explicit"])
         self.assertFalse(self.send("filter", dict(query, role="author"))["graph"]["nodes"])
+
+
+class NexusRegressionTests(Sandbox):
+    def test_older_search_preserves_failed_window(self):
+        self.save("two\n")
+        self.save("three\n")
+        self.session.limit = self.session.chunk = 1
+        previous = self.send("refresh")
+        self.assertTrue(self.send("findOlder", "absent")["miss"])
+        self.assertEqual(self.session.selected, previous["selected"])
+        self.assertEqual(self.session.offset, 0)
+        result = self.send("findOlder", "Snapshot")
+        self.assertEqual(result["offset"], 1)
+        self.assertEqual(result["selected"], self.repo.git("rev-parse", "HEAD^").decode().strip())
+
+    def test_add_add_resolution(self):
+        self.file = self.root / "both"
+        self.send("create", "topic")
+        self.send("switch", "topic")
+        self.save("incoming\n")
+        self.send("switch", "main")
+        self.save("local\n")
+        self.send("merge", "topic", True)
+        view = self.send("conflict", 0)["view"]
+        self.assertTrue(view["addedBoth"])
+        self.assertEqual(view["base"], "")
+        self.send("resolve", dict(index=0, text="kept\n"))
+        self.send("finish")
+        self.assertEqual(self.repo.git("show", "HEAD:both"), b"kept\n")
+
+    def test_canonical_unicode_worktree(self):
+        alias = self.base / "ссылка с пробелами"
+        alias.symlink_to(self.root)
+        self.assertEqual(self.send("open", str(alias))["path"], str(self.root))

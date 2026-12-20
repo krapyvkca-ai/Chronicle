@@ -218,7 +218,7 @@ ApplicationWindow {
             anchors.centerIn: parent
             spacing: 12
             LabelText { height: 34; text: "Working  ·  " + Store.task + "…" }
-            ActionButton { visible: ["fetch","survey","contributors"].includes(Store.task); text: "Cancel"; onClicked: Store.dispatch("cancel") }
+            ActionButton { visible: ["fetch","survey","contributors","findOlder"].includes(Store.task); text: "Cancel"; onClicked: Store.dispatch("cancel") }
         }
     }
     Popup {

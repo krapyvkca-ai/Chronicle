@@ -108,11 +108,12 @@ QtObject {
         apply(category === "Agents" || category === "Git")
     }
     function apply(discovery) {
+        T.motion = data.animations
+        T.reduced = data.reduced
         T.light = data.theme === "System" ? systemLight : data.theme === "Light"
         T.custom = data.accent
         T.scale = data.uiScale
-        T.motion = data.animations
-        for (let k of ["reduced","pages","graphMotion","startup","spin","lines"]) T[k] = data[k]
+        for (let k of ["pages","graphMotion","startup","spin","lines"]) T[k] = data[k]
         T.speed = data.speed === "Slow" ? 1.32 : data.speed === "Fast" ? 0.7 : 1
         for (let k of ["enabled","indicator","pulse","remember","notifyTasks","notifyErrors"]) Hub[k] = data[k]
         if (discovery) {

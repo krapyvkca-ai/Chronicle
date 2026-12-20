@@ -78,7 +78,7 @@ QtObject {
             }
         }
         sessions = data.sessions
-        if (data.hub === "launch" && !data.error && sessions.length) selection = sessions[0].id
+        if (data.startedId) selection = data.startedId
     }
     function clearHistory() {
         archive = []

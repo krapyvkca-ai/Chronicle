@@ -132,7 +132,7 @@ QtObject {
         if (op === "diagnostics") { diagnostics = data; return }
         if (op === "clearCache") { notice("History cache cleared",false); return }
         if (data.elapsed !== undefined) timing = op + "  ·  " + data.elapsed + " ms"
-        if (data.miss) { notice("No match in the loaded history",false); return }
+        if (data.miss) { notice(op === "findOlder" ? "No older matches" : "No match in the loaded history",false); return }
         if (data.tree) { tree = data.tree; blob = {}; historicalPatch = []; go("Time Machine"); return }
         if (data.blob) { blob = data.blob; historicalPatch = []; return }
         if (op === "compareFile") { historicalPatch = data.historicalPatch; return }
@@ -208,7 +208,7 @@ QtObject {
             creditsTarget = ""
             if (path === repo.path) codexCredits(path)
         }
-        if (["open", "clone", "init", "switch", "commit", "more", "newer", "find", "atHead", "filter", "pull", "merge", "finish"].includes(op))
+        if (["open", "clone", "init", "switch", "commit", "more", "newer", "find", "findOlder", "atHead", "filter", "pull", "merge", "finish"].includes(op))
             locate(selected)
     }
     function date(text) {

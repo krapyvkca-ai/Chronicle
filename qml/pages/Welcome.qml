@@ -6,6 +6,7 @@ import "../components"
 
 Item {
     id: welcome
+    readonly property real axis: intro.y + 41
     property real elapsed: T.introMs
     property bool playing: clock.running || fade.running
     readonly property real front: T.reduced ? 1 : !T.lines ? Number(elapsed >= T.settleMs) : ease((elapsed-T.settleMs)/T.convergeMs)

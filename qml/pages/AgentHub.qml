@@ -25,7 +25,8 @@ Item {
                        write:writable.checked, confirmed:true})
     }
     onSessionChanged: if (session && !session.end) writable.checked = false
-    onVisibleChanged: if (!visible) prompt.clear()
+    onVisibleChanged: if (!visible) { prompt.clear(); writable.checked = false }
+    onPathChanged: if (writable) writable.checked = false
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: Store.repo.name ? 0 : 30
@@ -201,6 +202,7 @@ Item {
                                 Layout.preferredHeight: Math.max(100,Math.min(180,page.height*0.23))
                                 TextArea {
                                     id: prompt
+                                    textFormat: TextEdit.PlainText
                                     placeholderText: "Describe the task…"
                                     placeholderTextColor: T.sub
                                     wrapMode: TextEdit.Wrap

@@ -7,7 +7,7 @@ from time import perf_counter
 from threading import Event
 
 from . import operations, merge, authors
-from .process import check_config, public_error, select_git, run_git, decode
+from .process import check_config, public_error, select_git, git_executable, run_git, decode
 
 from .diff import rows, editable, selected_patch
 from .git import GitError, Repository
@@ -130,6 +130,8 @@ class Session:
                     self.role = value.get("role", "") if op == "filter" else ""
                 self.comparison = ""
                 response = self.refresh(follow=op == "atHead")
+            elif op == "findOlder":
+                response = self.older(value.strip())
             elif op == "find":
                 response = self.find(value)
             elif op == "select":
@@ -178,19 +180,52 @@ class Session:
         query = value["term"].strip()
         if not self.by_id or not query:
             return dict(miss=True)
-        # Use Git's fixed-string matcher for full bodies. Keep only hashes
-        # in memory and limit traversal to the current window.
         ids = list(self.by_id)
-        matches = set(self.repo.git(
-            "log", "--no-walk=unsorted", "--stdin", "--fixed-strings",
-            "--regexp-ignore-case", "--grep=" + query, "--format=%H",
-            data=("\n".join(ids)+"\n").encode()).decode().split())
+        matches = self.matches(query, self.by_id.values())
         cursor = ids.index(self.selected)
         for step in range(1, len(ids) + 1):
             item = self.by_id[ids[(cursor + value["direction"] * step) % len(ids)]]
-            metadata = (item.oid, item.title, item.author, item.date, *item.refs, *item.coauthors)
-            if item.oid in matches or any(query.casefold() in part.casefold() for part in metadata):
+            if item.oid in matches:
                 return self.details(item.oid)
+        return dict(miss=True)
+
+    def matches(self, query, commits):
+        if not commits:
+            return set()
+        ids = "\n".join(c.oid for c in commits) + "\n"
+        found = set(self.repo.git(
+            "log", "--no-walk=unsorted", "--stdin", "--fixed-strings",
+            "--regexp-ignore-case", "--grep=" + query, "--format=%H",
+            data=ids.encode(), cancel=self.cancel).decode().split())
+        term = query.casefold()
+        for c in commits:
+            metadata = (c.oid, c.title, c.author, c.date, *c.refs, *c.coauthors)
+            if any(term in part.casefold() for part in metadata):
+                found.add(c.oid)
+        return found
+
+    def older(self, query):
+        """Search bounded batches. Only publish a new window after a match."""
+        offset = self.offset + self.limit
+        while query:
+            if self.cancel.is_set():
+                raise GitError("Search cancelled.")
+            commits, more = self.repo.history(self.head, self.refs, self.limit, self.filter_ref,
+                                              offset, cancel=self.cancel)
+            batch = self.filtered(commits)
+            matches = self.matches(query, batch)
+            if matches:
+                self.offset = offset
+                self.comparison = ""
+                self.selected = next(c.oid for c in reversed(batch) if c.oid in matches)
+                expected = self.selected
+                result = self.refresh()
+                if expected != self.selected:
+                    raise GitError("History changed. Refresh before searching again.")
+                return result
+            if not more:
+                break
+            offset += self.limit
         return dict(miss=True)
 
     def filtered(self, commits):
@@ -214,7 +249,7 @@ class Session:
                 return info.st_ino, info.st_size, info.st_mtime_ns
             except FileNotFoundError:
                 return None
-        return (repo.root, repo.git_dir, self.head, self.refs, self.limit, self.offset,
+        return (git_executable.get(), repo.root, repo.git_dir, self.head, self.refs, self.limit, self.offset,
                 self.filter_ref, self.author, self.contact, self.role, stamp(repo.root / ".mailmap"),
                 stamp(repo.git_dir / "config"), stamp(repo.git_dir / "shallow"))
 
