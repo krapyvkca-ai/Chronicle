@@ -4,6 +4,13 @@ import QtQuick
 QtObject {
     id: st
     property string page: "Welcome"
+    property string category: "General"
+    property string changesTarget
+    function openChanges(path) {
+        if (busy || editingMerge) { notice("Finish the active operation or merge draft first.", false); return }
+        changesTarget = path
+        request("open", path)
+    }
     property string previous: "Welcome"
     property bool partial: false
     property string task
@@ -99,8 +106,9 @@ QtObject {
     }
     function accept(message) {
         let data = JSON.parse(message)
+        if (data.hub) { Hub.accept(data); return }
         busy = false
-        if (data.error) { notice(data.error, true); return }
+        if (data.error) { changesTarget = ""; notice(data.error, true); return }
         let op = data.op
         if (data.miss) { notice("No match in the loaded history",false); return }
         if (data.tree) { tree = data.tree; blob = {}; historicalPatch = []; go("Time Machine"); return }
@@ -143,7 +151,8 @@ QtObject {
                 let existing = recent.find(r => r.path === data.path) || {}
                 recent = [Object.assign({}, existing, {name:data.name, path:data.path})].concat(
                             recent.filter(r => r.path !== data.path))
-                go("Overview")
+                go(changesTarget === data.path ? "Changes" : "Overview")
+                changesTarget = ""
             }
             let project = Object.assign({}, projects)
             project[data.path] = Object.assign({}, repo, {dirty:dirty, date:graph.nodes[graph.headIndex]?.date})

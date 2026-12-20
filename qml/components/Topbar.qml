@@ -23,6 +23,7 @@ RowLayout {
         color: T.sub; font.pixelSize: 12
     }
     Item { Layout.fillWidth: true }
+    AgentIndicator { Layout.maximumWidth: parent.width < 850 ? 100 : 225 }
     Rectangle { implicitWidth: 7; implicitHeight: 7; radius: 4; color: Store.dirty ? T.gold : T.green }
     LabelText {
         visible: parent.width > 640

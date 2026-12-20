@@ -7,7 +7,7 @@ Rectangle {
     id: side
     color: T.rail
     property bool compact: width < 135
-    property var pages: ["Workspace","Overview","History","Changes","Branches","Merge Studio","Contributors"]
+    property var pages: ["Workspace","Overview","History","Changes","Branches","Merge Studio","Contributors","Agent Hub"]
     Rule { height: parent.height; anchors.right: parent.right }
     ColumnLayout {
         anchors { fill: parent; margins: side.compact ? 9 : 15; topMargin: 20 }
@@ -103,7 +103,7 @@ Rectangle {
                     RowLayout {
                         anchors { fill: parent; leftMargin: 13; rightMargin: 9 }
                         spacing: 12
-                        Glyph { name: ["folder","overview","history","changes","branch","merge","people"][index] }
+                        Glyph { name: ["folder","overview","history","changes","branch","merge","people","code"][index] }
                         LabelText {
                             visible: !side.compact
                             Layout.fillWidth: true

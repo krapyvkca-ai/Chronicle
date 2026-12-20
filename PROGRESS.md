@@ -82,3 +82,5 @@
 2. Added an adapter registry and passive discovery with absolute overrides, global and individual disable controls. Missing and disabled CLI tests passed. See docs/AGENTS.md for the integration boundary.
 
 3. Implemented explicit CLI launch, event parsing, capped output, process group cleanup and concurrent session handling for both hosts. Four agent tests passed using isolated executable fixtures. Live authenticated calls have not been made.
+
+4. Added Agent Hub with local links, explicit launch and stop, a session inspector, a Changes shortcut and a global activity indicator. The native QML scene loaded offscreen. Persistent preferences follow in Settings 2.0.

@@ -35,6 +35,8 @@ ApplicationWindow {
         T.motion = prefs.animations
         T.scale = prefs.uiScale
         try { Store.recent = JSON.parse(prefs.paths) } catch (e) { Store.recent = [] }
+        Hub.initialize()
+        Hub.send("discover", {})
         if (initialPath) Store.request("open", initialPath)
     }
     property bool closeApproved: false
@@ -71,7 +73,7 @@ ApplicationWindow {
         function onRecentChanged() { prefs.paths = JSON.stringify(Store.recent) }
         function onDispatch(message) { bridge.send(message) }
         function onNotice(message, error) {
-            if (error) { modal.present("Git operation failed", message, "", ""); return }
+            if (error) { modal.present("Operation failed", message, "", ""); return }
             toast.message = message
             toast.showing = true
             dismiss.restart()
@@ -83,6 +85,7 @@ ApplicationWindow {
         function onNewBranch() { modal.present("New branch", "Create a local branch at HEAD. Your current branch will stay active.", "create", "") }
         function onPageChanged() { transition.restart() }
     }
+    Shortcut { sequence: "Ctrl+J"; onActivated: Store.go("Agent Hub") }
     Shortcut { sequence: "Ctrl+O"; onActivated: Store.choose(false) }
     Shortcut { sequence: "Ctrl+R"; enabled: window.workspace; onActivated: Store.request("refresh") }
     Shortcut { sequence: "Ctrl+,"; onActivated: Store.go("Settings") }
@@ -141,6 +144,7 @@ ApplicationWindow {
             TimeMachine { anchors.fill: parent; visible: Store.page === "Time Machine" }
             Contributors { anchors.fill: parent; visible: Store.page === "Contributors" }
             MergeStudio { id: studioView; anchors.fill: parent; visible: Store.page === "Merge Studio" }
+            AgentHub { id: hubView; anchors.fill: parent; visible: Store.page === "Agent Hub" }
             Preferences { anchors.fill: parent; visible: Store.page === "Settings" }
             NumberAnimation { id: transition; target: pages; property: "opacity"; from: 0.36; to: 1; duration: T.ms }
         }
@@ -199,6 +203,7 @@ ApplicationWindow {
         }
         function submit() {
             if (op === "quit") { window.closeApproved = true; window.close() }
+            else if (op === "launch" || op === "stop") { Hub.send(op,value); value = null }
             else if (op === "clear") Store.recent = []
             else if (op === "group") Store.updateProject(value.path, {group:branchName.text.trim()})
             else if (op === "forget") Store.recent = Store.recent.filter(r => r.path !== value)

@@ -100,6 +100,7 @@ Item {
             LabelText { text: "Recent Repositories"; font.weight: Font.DemiBold; Layout.fillWidth: true }
             ActionButton { quiet: true; text: "Workspace"; onClicked: Store.go("Workspace") }
             ActionButton { quiet: true; text: "Clone"; symbol: "add"; onClicked: Store.cloneRepo() }
+            ActionButton { quiet: true; text: "Agent Hub"; onClicked: Store.go("Agent Hub") }
         }
         Panel {
             Layout.fillWidth: true
