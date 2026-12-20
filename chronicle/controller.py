@@ -3,10 +3,11 @@
 from copy import copy
 from dataclasses import replace
 from pathlib import Path
+from time import perf_counter
 from threading import Event
 
 from . import operations, merge, authors
-from .process import check_config, public_error
+from .process import check_config, public_error, select_git, run_git, decode
 
 from .diff import rows, editable, selected_patch
 from .git import GitError, Repository
@@ -18,7 +19,8 @@ class Session:
     def __init__(self):
         self.cancel = Event()
         self.repo = None
-        self.limit = 4000
+        self.chunk = self.limit = 4000
+        self.cache_enabled = True
         self.offset = 0
         self.filter_ref = ""
         self.author = ""
@@ -40,7 +42,9 @@ class Session:
         if self.snapshot:
             pending.snapshot = copy(self.snapshot)
             pending.snapshot.stack = self.snapshot.stack.copy()
+        started = perf_counter()
         response = pending._dispatch(request)
+        response["elapsed"] = round((perf_counter() - started) * 1000, 1)
         if "error" not in response:
             self.__dict__.update(pending.__dict__)
         return response
@@ -49,6 +53,21 @@ class Session:
         op = request["op"]
         value = request.get("value")
         try:
+            options = request.get("options", {})
+            select_git(options.get("gitPath", ""))
+            self.cache_enabled = options.get("cache", True)
+            if not self.cache_enabled or op == "clearCache":
+                self.cached = None
+            if op == "clearCache":
+                return dict(op=op)
+            if op == "diagnostics":
+                cwd = self.repo.root if self.repo else Path.home()
+                def read(*args):
+                    return decode(run_git(cwd, *args, allow=(1,)).stdout).strip()
+                scope = [] if self.repo else ["--global"]
+                return dict(op=op, version=read("--version"),
+                            name=read("config", *scope, "--get", "user.name"),
+                            email=read("config", *scope, "--get", "user.email"))
             if op == "survey":
                 return dict(op=op, projects=operations.survey(value, self.cancel))
             if self.repo and op not in ("open", "init", "clone"):
@@ -56,6 +75,9 @@ class Session:
             if op in ("open", "init", "clone"):
                 fresh = Session()
                 fresh.cancel = self.cancel
+                fresh.cache_enabled = self.cache_enabled
+                size = options.get("history", 4000)
+                fresh.chunk = fresh.limit = size if size in (500, 1000, 2000, 4000) else 4000
                 fresh.repo = (operations.clone(value) if op == "clone"
                               else Repository(Path(value).expanduser(), op == "init"))
                 # Retain only the last immutable, bounded history window.
@@ -93,14 +115,14 @@ class Session:
                 response = self.details(self.selected)
             elif op in ("more", "newer", "filter", "atHead"):
                 if op == "more":
-                    if self.limit < 8000:
-                        self.limit = 8000
+                    if self.limit < self.chunk * 2:
+                        self.limit = self.chunk * 2
                     else:
-                        self.offset += 4000
+                        self.offset += self.chunk
                 elif op == "newer":
-                    self.offset = max(0, self.offset - 4000)
+                    self.offset = max(0, self.offset - self.chunk)
                 else:
-                    self.offset, self.limit = 0, 4000
+                    self.offset, self.limit = 0, self.chunk
                     self.filter_ref = value["ref"] if op == "filter" else ""
                     self.author = value["author"] if op == "filter" else ""
                 self.comparison = ""
@@ -196,7 +218,7 @@ class Session:
             if self.author:
                 commits = [c for c in commits if self.author == c.author or self.author in c.coauthors]
             graph = layout(commits, self.head)
-            self.cached = key, commits, graph, more
+            self.cached = (key, commits, graph, more) if self.cache_enabled else None
         self.by_id = {c.oid: c for c in commits}
         self.previewed = None
         self.conflict = None

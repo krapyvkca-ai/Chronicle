@@ -11,8 +11,8 @@ ApplicationWindow {
     id: window
     title: (Store.repo.name && workspace ? Store.repo.name + "  —  " : "") + "Chronicle"
     visible: true
-    width: prefs.savedWidth
-    height: prefs.savedHeight
+    width: 1280
+    height: 800
     minimumWidth: 820
     minimumHeight: 590
     color: T.bg
@@ -28,17 +28,39 @@ ApplicationWindow {
         property bool light: false
         property real uiScale: 1
         property bool animations: true
+        property int savedX: -100000
+        property int savedY: -100000
+        property string options: "{}"
         property string paths: "[]"
     }
     Component.onCompleted: {
-        T.light = prefs.light
-        T.motion = prefs.animations
-        T.scale = prefs.uiScale
-        try { Store.recent = JSON.parse(prefs.paths) } catch (e) { Store.recent = [] }
-        Hub.initialize()
-        Hub.send("discover", {})
-        if (initialPath) Store.request("open", initialPath)
+        Config.load(prefs)
+        if (Config.data.geometry) {
+            width = prefs.savedWidth
+            height = prefs.savedHeight
+            if (Qt.platform.pluginName !== "wayland" && Qt.application.screens.some(s =>
+                    prefs.savedX >= s.virtualX && prefs.savedX < s.virtualX+s.width-64 &&
+                    prefs.savedY >= s.virtualY && prefs.savedY < s.virtualY+s.height-64)) {
+                x = prefs.savedX
+                y = prefs.savedY
+            }
+        }
+        try { Store.recent = JSON.parse(prefs.paths).filter(r => r && typeof r.path === "string").map(r => Object.assign({name:r.path.split("/").pop()}, r)) } catch (e) { Store.recent = [] }
+        let path = initialPath || (Config.data.reopen ? Store.recent[0]?.path : "")
+        if (path) Store.request("open", path)
+        else if (Config.data.start !== "Welcome") Store.go(Config.data.start)
         else if (T.startup) welcomeView.play()
+    }
+    Timer {
+        interval: Config.data.fetchMinutes*60000
+        repeat: true
+        running: Store.autoFetch
+        onTriggered: if (Store.autoFetch && !Store.busy && !Store.editingMerge && !modal.visible && !Hub.running.length)
+            Store.request("fetch","origin")
+    }
+    Connections {
+        target: Config
+        function onDataChanged() { if (Config.loaded) prefs.options = JSON.stringify(Config.data) }
     }
     property bool closeApproved: false
     onClosing: event => {
@@ -47,12 +69,19 @@ ApplicationWindow {
             Store.notice("Wait for the active operation or cancel it first.", false)
             return
         }
+        if (Hub.running.length && !closeApproved) {
+            event.accepted = false
+            Store.confirm("Quit Chronicle?", "Stop active agent processes and discard any unsaved merge draft?", "quit", "")
+            return
+        }
         if (Store.editingMerge && !closeApproved) {
             event.accepted = false
             Store.confirm("Close Chronicle?", "Discard the unsaved merge draft?", "quit", "")
             return
         }
-        if (visibility === Window.Windowed) {
+        if (Config.data.geometry && visibility === Window.Windowed) {
+            prefs.savedX = x
+            prefs.savedY = y
             prefs.savedWidth = width
             prefs.savedHeight = height
         }
@@ -74,7 +103,12 @@ ApplicationWindow {
         function onRecentChanged() { prefs.paths = JSON.stringify(Store.recent) }
         function onDispatch(message) { bridge.send(message) }
         function onNotice(message, error) {
-            if (error) { modal.present("Operation failed", message, "", ""); return }
+            if (error) {
+                if (Config.data.notifyErrors) Hub.notify("Operation failed")
+                modal.present("Operation failed", message, "", "")
+                return
+            }
+            if (!Config.data.internal) return
             toast.message = message
             toast.showing = true
             dismiss.restart()
@@ -151,7 +185,7 @@ ApplicationWindow {
             Contributors { anchors.fill: parent; visible: Store.page === "Contributors" }
             MergeStudio { id: studioView; anchors.fill: parent; visible: Store.page === "Merge Studio" }
             AgentHub { id: hubView; anchors.fill: parent; visible: Store.page === "Agent Hub" }
-            Preferences { anchors.fill: parent; visible: Store.page === "Settings" }
+            Preferences { id: preferences; anchors.fill: parent; visible: Store.page === "Settings" }
             NumberAnimation { id: transition; target: pages; property: "opacity"; from: 0.62; to: 1; duration: T.pageMs; easing.type: T.curve }
         }
     }
@@ -210,6 +244,9 @@ ApplicationWindow {
         function submit() {
             if (op === "quit") { window.closeApproved = true; window.close() }
             else if (op === "launch" || op === "stop") { Hub.send(op,value); value = null }
+            else if (op === "setting") Config.set(value.key,value.data)
+            else if (op === "resetCategory") Config.reset(value)
+            else if (op === "clearHistory") Hub.clearHistory()
             else if (op === "clear") Store.recent = []
             else if (op === "group") Store.updateProject(value.path, {group:branchName.text.trim()})
             else if (op === "forget") Store.recent = Store.recent.filter(r => r.path !== value)

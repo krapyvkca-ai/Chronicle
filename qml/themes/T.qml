@@ -42,9 +42,10 @@ QtObject {
     Behavior on sub { ColorAnimation { duration: ms; easing.type: curve } }
     property color sub: light ? "#67677c" : "#92939f"
     Behavior on accent { ColorAnimation { duration: ms; easing.type: curve } }
-    property color accent: light ? "#6848c2" : "#b4a0f5"
+    property string custom
+    property color accent: custom || (light ? "#6848c2" : "#b4a0f5")
     Behavior on primaryText { ColorAnimation { duration: ms; easing.type: curve } }
-    property color primaryText: light ? "#ffffff" : "#221934"
+    property color primaryText: (accent.r*0.299+accent.g*0.587+accent.b*0.114 < 0.6) ? "#ffffff" : "#221934"
     Behavior on tint { ColorAnimation { duration: ms; easing.type: curve } }
     property color tint: light ? "#ede8ff" : "#332e46"
     Behavior on green { ColorAnimation { duration: ms; easing.type: curve } }

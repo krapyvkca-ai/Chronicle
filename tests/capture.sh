@@ -9,4 +9,7 @@ mkdir -p "$HOME"
 export XDG_CONFIG_HOME="$(mktemp -d "$HOME/shot.XXXXXX")"
 scripts/build-native.sh --test
 timeout 15 build/ui-test "" --intro
+(export XDG_CONFIG_HOME="$(mktemp -d "$HOME/migrate.XXXXXX")"
+ timeout 8 build/ui-test "" --migrate
+ timeout 8 build/ui-test "" --persist)
 timeout 55 build/ui-test "" "$(python3 tests/fixture.py)" "$(python3 tests/large.py)" "$(python3 tests/fixture.py --conflict)"

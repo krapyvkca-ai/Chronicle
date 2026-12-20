@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import RLock, Thread
 
+from .process import select_git
 from .agents import ADAPTERS, discover
 from .git import Repository, GitError
 
@@ -109,6 +110,7 @@ class Hub:
         prompt = value["prompt"].strip().encode()
         if not title or not prompt or len(title) > 100 or len(prompt) > 4096:
             raise ValueError("Enter a task name and a prompt up to 4096 bytes.")
+        select_git(self.settings.get("gitPath", ""))
         root = Repository(value["path"]).root
         if str(root) != value["path"]:
             raise ValueError("The repository path changed. Open it again.")
@@ -131,11 +133,18 @@ class Hub:
             if op == "discover":
                 self.settings = value
                 reply["agents"] = discover(value)
+                reply["desktop"] = bool(os.getenv("DBUS_SESSION_BUS_ADDRESS") and
+                                        os.access("/usr/bin/notify-send", os.X_OK))
                 enabled = {a["key"] for a in reply["agents"] if a["enabled"]}
                 for run in self.runs:
                     if run.adapter.command not in enabled:
                         run.stop()
                 self.runs = [r for r in self.runs if r.adapter.command in enabled]
+            elif op == "notify":
+                if value in ("Agent task finished", "Git operation finished", "Operation failed"):
+                    subprocess.run(["/usr/bin/notify-send", "Chronicle", value],
+                                   capture_output=True, timeout=3, check=True)
+                return reply
             elif op == "launch":
                 self.launch(value)
             elif op == "stop":

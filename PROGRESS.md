@@ -88,3 +88,5 @@
 5. Added shared motion durations, easing and inertia tokens, independent graph/page controls, reduced motion guards, panel and tab feedback, menu fades and semantic palette transitions. Native scene load checked.
 
 6. Added a single finite Welcome clock, SVG rotation, mirrored path subdivision, timed nodes and staged controls. Native Qt tests sampled the angles, both sides' shared front, node order, resize, Escape across phases, replay, reduced and disabled motion. All 36 Foundation steps completed. Removed an extra button fade after inspecting captures.
+
+7. Settings 2.0 migrates legacy keys, retains Workspace entries and adds category resets, opt-in per-origin fetch, appearance, motion, Git, agents, notifications, rendering and diagnostic controls. Tested two-launch migration, per-request Git options and 43 native steps. Fixed the Hub column sizing and choices after screenshot review. The last native run had no diagnostics.

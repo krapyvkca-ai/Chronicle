@@ -13,6 +13,11 @@ QtObject {
     }
     property string previous: "Welcome"
     property bool partial: false
+    property var diagnostics: ({})
+    property string timing
+    readonly property string origin: endpoints.origin?.fetch || ""
+    readonly property string fetchKey: origin && !["Unsupported address","Multiple destinations (unsupported)"].includes(origin) ? JSON.stringify([repo.path,origin]) : ""
+    readonly property bool autoFetch: !!fetchKey && Config.data.fetchApproval === fetchKey
     property string task
     property bool busy: false
     property var repo: ({})
@@ -75,13 +80,14 @@ QtObject {
     }
     function request(op, value) {
         if (busy) return
-        if (editingMerge && !["conflict","resolve","select","diff","working","compare","tree","folder","blob","compareFile","export","survey","contributors"].includes(op)) {
+        if (editingMerge && !["conflict","resolve","select","diff","working","compare","tree","folder","blob","compareFile","export","survey","contributors","diagnostics","clearCache"].includes(op)) {
             Qt.callLater(() => notice("Save or discard the draft in Merge Studio before continuing.", true))
             return
         }
         task = op
         busy = true
-        dispatch(JSON.stringify({op, value}))
+        let cfg = Config.data
+        dispatch(JSON.stringify({op, value, options:{gitPath:cfg.gitPath,cache:cfg.cache,history:cfg.history}}))
     }
     function pick(i) {
         if (i >= 0 && i < graph.nodes.length && i !== selected)
@@ -103,6 +109,7 @@ QtObject {
             confirm("Update the index?", "This file has conflicting or partially staged changes. "
                     + (f.area === "staged" ? "Unstage the entire file?" : "Stage the entire working copy?")
                     + "\n\n" + f.path, "stage", i)
+        else if (Config.data.confirmStage) confirm("Update the index?", f.path, "stage", i)
         else request("stage", i)
     }
     function accept(message) {
@@ -111,6 +118,9 @@ QtObject {
         busy = false
         if (data.error) { changesTarget = ""; notice(data.error, true); return }
         let op = data.op
+        if (op === "diagnostics") { diagnostics = data; return }
+        if (op === "clearCache") { notice("History cache cleared",false); return }
+        if (data.elapsed !== undefined) timing = op + "  ·  " + data.elapsed + " ms"
         if (data.miss) { notice("No match in the loaded history",false); return }
         if (data.tree) { tree = data.tree; blob = {}; historicalPatch = []; go("Time Machine"); return }
         if (data.blob) { blob = data.blob; historicalPatch = []; return }
@@ -166,7 +176,10 @@ QtObject {
                            tag:"Tag created", addRemote:"Remote added", stash:"Changes stashed",
                            apply:"Stash applied", pop:"Stash popped", finish:"Merge committed", abort:"Merge aborted"}
             if (data.warning) notice(data.warning, true)
-            else if (notices[op]) notice(notices[op], false)
+            else if (notices[op] && Config.data.notifyGit) {
+                notice(notices[op], false)
+                Hub.notify("Git operation finished")
+            }
             if (page === "Changes" && changes.length) {
                 let index = prev ? changes.findIndex(f => f.path === prev.path) : 0
                 request("working", Math.max(0, index))
@@ -184,6 +197,9 @@ QtObject {
     }
     function date(text) {
         if (!text) return ""
-        return Qt.formatDateTime(new Date(text), "dd MMM yyyy  ·  HH:mm")
+        let stamp = new Date(text)
+        if (Config.data.dates === "ISO") return Qt.formatDateTime(stamp,"yyyy-MM-dd HH:mm")
+        if (Config.data.dates === "Local") return stamp.toLocaleString(Qt.locale(), Locale.ShortFormat)
+        return Qt.formatDateTime(stamp, "dd MMM yyyy  ·  HH:mm")
     }
 }

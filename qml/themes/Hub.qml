@@ -8,7 +8,11 @@ QtObject {
     property var sessions: []
     property var running: sessions.filter(s => !s.end)
     property var latest: running[0] || sessions[0] || null
+    property bool desktop: false
     property bool pending: false
+    function notify(message) {
+        if (Config.data.desktop && desktop) send("notify", message)
+    }
     property string selection
     property double now: Date.now()
     property var links: []
@@ -55,6 +59,8 @@ QtObject {
     }
     function accept(data) {
         pending = false
+        if (data.desktop !== undefined) desktop = data.desktop
+        if (data.hub === "notify") { if (data.error) desktop = false; return }
         if (data.error) Store.notice(data.error, true)
         if (data.agents) agents = data.agents
         if (!data.sessions) return
@@ -65,8 +71,10 @@ QtObject {
                     archive = [Object.assign({},item,{answer:"",files:[],events:[]})].concat(archive).slice(0,20)
                     storage.saved = JSON.stringify(archive)
                 }
-                if (item.status === "Failed" ? notifyErrors : notifyTasks)
+                if (item.status === "Failed" ? notifyErrors : notifyTasks) {
+                    notify(item.status === "Failed" ? "Operation failed" : "Agent task finished")
                     Store.notice(item.name + "  ·  " + item.repo + "  ·  " + item.status, false)
+                }
             }
         }
         sessions = data.sessions

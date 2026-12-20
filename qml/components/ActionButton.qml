@@ -11,7 +11,7 @@ AbstractButton {
     property bool active: false
     property int size: 13
     property color ink: primary ? T.primaryText : active ? T.accent : T.text
-    implicitHeight: 34
+    implicitHeight: Config.data.density === "Compact" ? 30 : Config.data.density === "Spacious" ? 38 : 34
     implicitWidth: Math.max(34, contentItem.implicitWidth + (text ? 26 : 12))
     opacity: enabled ? 1 : 0.45
     scale: down ? 0.96 : 1
@@ -40,7 +40,7 @@ AbstractButton {
                 visible: !!btn.text
                 text: btn.text
                 color: btn.ink
-                font.pixelSize: btn.size
+                font.pixelSize: btn.size + Config.data.textSize
                 font.weight: Font.DemiBold
                 anchors.verticalCenter: parent.verticalCenter
             }

@@ -11,7 +11,7 @@ AbstractButton {
     property string status: current ? current.status : agent ? "Idle" : "Offline"
     property string caption: current ? current.name + " · " + current.repo :
                             agent ? agent.name + (Store.repo.name ? " · " + Store.repo.name : "") : "Agents"
-    implicitWidth: Math.min(230, label.implicitWidth+44)
+    implicitWidth: Math.min(230, label.implicitWidth+92)
     implicitHeight: 34
     hoverEnabled: true
     ToolTip.visible: hovered

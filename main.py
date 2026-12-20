@@ -21,6 +21,15 @@ def launch():
     class Bridge(QObject):
         received = Signal(str)
 
+        @Slot(str)
+        def copyDiagnostics(self, text):
+            app.clipboard().setText(text)
+
+        @Slot(result=str)
+        def buildInfo(self):
+            from PySide6.QtCore import qVersion, QSysInfo
+            return f"PySide6 Qt {qVersion()} · {QSysInfo.buildCpuArchitecture()}"
+
         @Slot(QUrl, result=str)
         def localPath(self, url):
             return url.toLocalFile()

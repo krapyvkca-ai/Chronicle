@@ -1,0 +1,11 @@
+# Settings 2.0
+
+Ctrl+, opens Settings. Search filters labels and categories. Reset category asks first. General reset keeps recent project data. Clearing recent projects removes pins and groups but never files. Agents reset clears links and summaries.
+
+The Qt desktop group keeps Foundation paths, light, uiScale, animations and geometry. The options JSON adds the Nexus schema and takes precedence over legacy appearance keys. An explicit command-line path wins over reopen and the startup page. Position restoration is compositor-dependent. Wayland controls placement. Scale is constrained by minimum window dimensions. Text size adjusts body text, buttons, input and code. Density adjusts standard controls.
+
+Motion includes preview, reduced motion, speed and individual domains. See [Motion](MOTION.md). The master switch overrides preview. Git preferences include a trusted absolute binary override, configured user.name and user.email, a minimap, dates and split diff. A custom binary runs with your account permissions. Auto-fetch is off initially. Consent is stored for one worktree and origin URL. The timer waits the full interval, skips busy operations, drafts, confirmations and agent runs and uses the same validated fetch path as Branches. Revoke access in Git. Confirmations for potentially destructive operations cannot be bypassed.
+
+[Agent Hub](AGENTS.md) keeps responses and activity in process memory. Summary storage is opt-in and includes the most recent 20 task labels, paths, provider names, timestamps and outcomes. Never put credentials in task labels. Turning storage off removes saved summaries. The CLI may separately keep data. System notifications require a session bus and notify-send. Only generic event categories leave the window. Blocking failures are always shown.
+
+Performance changes the initial history window on next open. Load earlier doubles that limit once, then slides by the initial size. Clear cache drops the reusable layout. Quality uses Qt text rendering. Performance removes the background grid and disables plot antialiasing. Request times measure Python handling, excluding transfer and rendering. About copies only the version, host, Qt version, architecture, platform plugin and graphics API.

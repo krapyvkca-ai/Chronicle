@@ -5,6 +5,16 @@ import re
 import signal
 import subprocess
 import time
+from contextvars import ContextVar
+
+git_executable = ContextVar("git_executable", default="git")
+
+
+def select_git(path):
+    if path and not (os.path.isabs(path) and os.path.isfile(path) and os.access(path, os.X_OK)):
+        raise GitError("Choose an absolute path to an executable Git binary.")
+    git_executable.set(path or "git")
+
 
 
 class GitError(Exception):
@@ -35,7 +45,7 @@ def run_git(root, *args, allow=(), data=None, cancel=None, output=None):
                 "submodule.recurse=false", "fetch.recurseSubmodules=false",
                 "push.recurseSubmodules=no", "maintenance.auto=false", "gc.auto=0",
                 "merge.autoStash=false", "log.showSignature=false", "push.followTags=false")
-    command = ["git", "--no-pager"]
+    command = [git_executable.get(), "--no-pager"]
     for setting in settings:
         command.extend(["-c", setting])
     command.extend(args)

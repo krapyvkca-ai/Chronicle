@@ -44,6 +44,8 @@ Item {
             spacing: 16
             ColumnLayout {
                 Layout.preferredWidth: Math.min(306,page.width*0.32)
+                Layout.maximumWidth: Math.min(306,page.width*0.34)
+                Layout.fillWidth: false
                 Layout.fillHeight: true
                 spacing: 9
                 LabelText { text: "Local agents"; font.weight: Font.DemiBold; color: T.sub }
@@ -117,6 +119,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 ScrollView {
+
                     id: scroll
                     anchors { fill: parent; margins: 22 }
                     contentWidth: availableWidth

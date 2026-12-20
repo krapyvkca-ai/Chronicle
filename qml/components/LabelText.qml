@@ -3,9 +3,9 @@ import "../themes"
 
 Text {
     color: T.text
-    font.pixelSize: 14
+    font.pixelSize: 14 + Config.data.textSize
     textFormat: Text.PlainText
     elide: Text.ElideRight
     verticalAlignment: Text.AlignVCenter
-    renderType: Text.NativeRendering
+    renderType: Config.data.mode === "Quality" ? Text.QtRendering : Text.NativeRendering
 }

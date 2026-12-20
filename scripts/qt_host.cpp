@@ -1,5 +1,6 @@
 // Optional native Qt host for distributions shipping Qt Quick without PySide6.
 #include <QDir>
+#include <QClipboard>
 #include <QGuiApplication>
 #include <QIcon>
 #include <QProcess>
@@ -9,6 +10,7 @@
 #include <QQuickWindow>
 #ifdef CHRONICLE_TEST
 #include "capture.h"
+#include "preferences.h"
 #endif
 
 class Bridge final : public QObject {
@@ -41,6 +43,12 @@ public:
         worker.closeWriteChannel();
         if (worker.state() != QProcess::NotRunning) worker.waitForFinished(125000);
     }
+    Q_INVOKABLE void copyDiagnostics(const QString &text) {
+        QGuiApplication::clipboard()->setText(text);
+    }
+    Q_INVOKABLE QString buildInfo() {
+        return QString("Native Qt %1 · %2").arg(qVersion(), QSysInfo::buildCpuArchitecture());
+    }
     Q_INVOKABLE QString localPath(const QUrl &url) { return url.toLocalFile(); }
     Q_INVOKABLE void send(const QString &s) {
         if (worker.state() == QProcess::NotRunning)
@@ -65,6 +73,9 @@ int main(int argc, char **argv) {
 #endif
     app.setWindowIcon(QIcon(root + "/assets/chronicle.svg"));
     QQuickStyle::setStyle("Basic");
+#ifdef CHRONICLE_TEST
+    if (app.arguments().contains("--migrate")) seedFoundation();
+#endif
     Bridge bridge(root);
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("bridge", &bridge);
@@ -73,7 +84,10 @@ int main(int argc, char **argv) {
     engine.load(scene);
     if (engine.rootObjects().isEmpty()) return 1;
 #ifdef CHRONICLE_TEST
-    capture(qobject_cast<QQuickWindow *>(engine.rootObjects().first()));
+    auto window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    if (app.arguments().contains("--migrate") || app.arguments().contains("--persist"))
+        checkPreferences(window,app.arguments().contains("--persist"));
+    else capture(window);
 #endif
     return app.exec();
 }

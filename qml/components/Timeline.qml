@@ -155,6 +155,9 @@ Panel {
     Rule { anchors { top: toolbar.bottom; topMargin: 10; left: parent.left; right: parent.right } }
     Canvas {
         id: plot
+        property string mode: Config.data.mode
+        antialiasing: mode !== "Performance"
+        onModeChanged: requestPaint()
         objectName: "graphPlot"
         anchors { left: parent.left; right: parent.right; top: toolbar.bottom; bottom: parent.bottom
                   margins: 2; topMargin: 12; bottomMargin: mini.visible ? 39 : 10 }
@@ -174,7 +177,7 @@ Panel {
             let ctx = getContext("2d")
             ctx.reset()
             ctx.fillStyle = T.alpha(T.sub, 0.17)
-            for (let x = 12; x < width; x += 24)
+            for (let x = 12; mode !== "Performance" && x < width; x += 24)
                 for (let y = 14; y < height; y += 24) ctx.fillRect(x, y, 1.25, 1.25)
             let d = timeline.dataSet, nodes = d.nodes, len = nodes.length
             if (!len) return
@@ -335,7 +338,7 @@ Panel {
     }
     Item {
         id: mini
-        visible: timeline.count > 15
+        visible: Config.data.minimap && timeline.count > 15
         anchors { left: plot.left; right: plot.right; bottom: parent.bottom; bottomMargin: 13; leftMargin: 10; rightMargin: 10 }
         height: 24
         Canvas {

@@ -28,6 +28,11 @@ void capture(QQuickWindow *window) {
             break;
         case 1:
             if (run("Store.graph.nodes.length").toInt() != 8) qFatal("Unexpected history");
+            run("Store.go('Agent Hub')");
+            QTest::qWait(280);
+            save("hub-check");
+            run("Store.go('Overview')");
+            QTest::qWait(280);
             save("overview");
             run("Store.go('History')");
             break;
@@ -182,6 +187,35 @@ void capture(QQuickWindow *window) {
             break;
         case 35:
             save("fullhd");
+            window->resize(1280,800);
+            run("toast.showing=false; Store.go('Agent Hub')");
+            break;
+        case 36:
+            save("agents");
+            run("Store.category='Motion'; Store.go('Settings')");
+            break;
+        case 37:
+            save("motion");
+            run("preferences.select('Appearance'); Config.set('theme','Light')");
+            break;
+        case 38:
+            if (!run("T.light").toBool()) qFatal("Theme");
+            save("light");
+            run("preferences.select('Performance')");
+            break;
+        case 39:
+            save("performance");
+            run("preferences.select('Git')");
+            break;
+        case 40:
+            if (!run("!!Store.diagnostics.version").toBool()) qFatal("No Git version");
+            run("preferences.select('Agents')");
+            break;
+        case 41:
+            run("preferences.select('About')");
+            break;
+        case 42:
+            save("about");
             window->close();
             QCoreApplication::quit();
         }

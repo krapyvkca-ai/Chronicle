@@ -8,7 +8,9 @@ Panel {
     property bool working: false
     property var file: working ? Store.changes[Store.workIndex] : Store.files[Store.fileIndex]
     property var lines: working ? Store.workingPatch : Store.patch
-    property bool split: false
+    property bool split: Config.data.diff === "Split"
+    property string preference: Config.data.diff
+    onPreferenceChanged: split = preference === "Split"
     property bool canEdit: working && Store.partial && !split
     property int widest: lines.reduce((m, line) => Math.max(m, line[3].length), 0)
     property bool untracked: file?.code === "?"
@@ -113,7 +115,7 @@ Panel {
             }
             ScrollBar.vertical: ScrollBar {}
             ScrollBar.horizontal: ScrollBar {}
-            FontMetrics { id: metrics; font.family: T.mono; font.pixelSize: 13 }
+            FontMetrics { id: metrics; font.family: T.mono; font.pixelSize: 13 + Config.data.textSize }
             delegate: Row {
                 id: row
                 required property int index

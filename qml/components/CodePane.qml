@@ -30,7 +30,7 @@ Panel {
                 textFormat: TextEdit.PlainText
                 wrapMode: TextEdit.NoWrap
                 font.family: T.mono
-                font.pixelSize: 13
+                font.pixelSize: 13 + Config.data.textSize
                 color: T.text
                 background: Rectangle { color: T.canvas; radius: 6 }
             }

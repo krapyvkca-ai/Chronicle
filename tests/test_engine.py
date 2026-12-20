@@ -345,3 +345,19 @@ class GuardTests(Sandbox):
             self.send("refresh", fail=True)
         self.assertIs(before, self.session.changes)
         self.assertEqual(len(self.send("refresh")["changes"]), 1)
+
+
+class PreferencesTests(Sandbox):
+    def test_preferences(self):
+        import shutil
+        options = dict(gitPath=shutil.which("git"), cache=False, history=500)
+        view = self.session.handle(dict(op="open", value=str(self.root), options=options))
+        self.assertIn("elapsed", view)
+        self.assertEqual(self.session.limit, 500)
+        self.assertIsNone(self.session.cached)
+        self.assertIn("git version", self.send("diagnostics")["version"])
+        self.send("refresh")
+        self.assertTrue(self.session.cached)
+        self.send("clearCache")
+        self.assertIsNone(self.session.cached)
+        self.assertIn("error", self.session.handle(dict(op="diagnostics", options={"gitPath":"relative"})))
