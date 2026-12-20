@@ -74,3 +74,7 @@
 - Запуск через run.sh и отдельный ELF проверен из изолированных папок на тестовом проекте. Встроенные модули Python сверены с исходниками. Для ELF нужны совместимые системные библиотеки Qt 6.12, Python и Git.
 - Остаются проверка PySide6 с установленными зависимостями, физический Wayland и GPU, а также SSH и HTTPS с реальным сервером. Удалённые операции в тестах выполнялись на локальных bare-репозиториях. Для отказа SSH и отмены использовался тестовый транспорт.
 - Работа остаётся в feature/foundation. В main изменения не вносились, публикации нет.
+
+## Nexus 0.3.0 · Connect your workflow.
+
+1. Audit on feature/nexus from clean 8c53f89 (main one commit ahead of origin/main). The old checkout path is a symlink. Foundation matches the handoff, including existing trailer parsing and display-name filters. Git 2.56.1, Python 3.14.10 and Qt 6.12.1 passed 39 tests and 36 native steps. No PySide6 or GPU device in the sandbox. Foundation open/reopen ms for 100, 1k, 10k and 100k linear commits were 49/51, 61/56, 123/92 and 359/56. Codex CLI 0.179.0 and OpenCode expose noninteractive modes. No Claude CLI on PATH. Scope is local, explicitly requested launches, no publication.
